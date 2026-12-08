@@ -40,6 +40,9 @@ export function AdminOrderNotificationEmail({ order, items }: Props) {
           <Text>
             {order.contact_email} · {order.contact_phone ?? "no phone"}
           </Text>
+          <Text style={{ fontWeight: 700 }}>
+            Payment: {order.payment_method === "cod" ? "CASH ON DELIVERY — collect cash" : "Paid online (Razorpay)"}
+          </Text>
 
           <Section style={{ marginTop: "16px" }}>
             {items.map((item) => (

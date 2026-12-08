@@ -86,6 +86,13 @@ export function OrderConfirmationEmail({ order, items }: Props) {
             </Column>
           </Row>
 
+          {order.payment_method === "cod" && (
+            <Text style={{ marginTop: "16px" }}>
+              <strong>Payment: Cash on Delivery.</strong> Please keep{" "}
+              {formatPrice(order.total, order.currency)} ready when your order arrives.
+            </Text>
+          )}
+
           <Section style={{ marginTop: "24px" }}>
             <Text style={{ fontWeight: 700, marginBottom: 4 }}>
               Shipping to

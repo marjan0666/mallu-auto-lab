@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRazorpayClient } from "@/lib/razorpay";
 import { validateDiscountCode } from "@/lib/discount";
-import type { CartLine } from "@/lib/types";
+import { sendOrderConfirmationEmail, sendAdminOrderNotificationEmail } from "@/lib/resend";
+import type { CartLine, Order, OrderItem } from "@/lib/types";
 
 const lineSchema = z.object({
   productId: z.string().uuid(),
@@ -22,6 +23,7 @@ const bodySchema = z.object({
   contactEmail: z.string().email(),
   contactPhone: z.string().min(6),
   discountCode: z.string().nullable().optional(),
+  paymentMethod: z.enum(["razorpay", "cod"]).default("razorpay"),
   shippingAddress: z.object({
     full_name: z.string().min(1),
     phone: z.string().min(6),
@@ -42,7 +44,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const { lines, contactEmail, contactPhone, shippingAddress, discountCode } = parsed.data;
+  const { lines, contactEmail, contactPhone, shippingAddress, discountCode, paymentMethod } =
+    parsed.data;
+  const isCod = paymentMethod === "cod";
 
   const admin = createAdminClient();
 
@@ -143,7 +147,8 @@ export async function POST(request: Request) {
     .from("orders")
     .insert({
       user_id: user?.id ?? null,
-      status: "pending",
+      status: isCod ? "confirmed" : "pending",
+      payment_method: paymentMethod,
       subtotal,
       total,
       currency: "INR",
@@ -160,9 +165,37 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Could not create order" }, { status: 500 });
   }
 
-  await admin.from("order_items").insert(
-    orderItems.map((item) => ({ ...item, order_id: order.id }))
-  );
+  const { data: insertedItems } = await admin
+    .from("order_items")
+    .insert(orderItems.map((item) => ({ ...item, order_id: order.id })))
+    .select("*");
+
+  if (isCod) {
+    // No online payment step: the order is placed now, so reserve stock and
+    // send the confirmation emails immediately. Cash is collected on delivery.
+    for (const item of orderItems) {
+      if (item.variant_id) {
+        await admin.rpc("decrement_variant_stock", {
+          p_variant_id: item.variant_id,
+          p_quantity: item.quantity,
+        });
+      } else {
+        await admin.rpc("decrement_product_stock", {
+          p_product_id: item.product_id,
+          p_quantity: item.quantity,
+        });
+      }
+    }
+
+    try {
+      await sendOrderConfirmationEmail(order as Order, (insertedItems ?? []) as OrderItem[]);
+      await sendAdminOrderNotificationEmail(order as Order, (insertedItems ?? []) as OrderItem[]);
+    } catch (err) {
+      console.error("Failed to send order emails", err);
+    }
+
+    return NextResponse.json({ orderId: order.id, paymentMethod: "cod" });
+  }
 
   const razorpay = getRazorpayClient();
   const razorpayOrder = await razorpay.orders.create({

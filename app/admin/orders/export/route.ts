@@ -6,6 +6,7 @@ import { toCsv } from "@/lib/csv";
 const columns = [
   "id",
   "status",
+  "payment_method",
   "subtotal",
   "discount_amount",
   "total",

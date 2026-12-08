@@ -5,6 +5,7 @@ import type { Order, OrderStatus } from "@/lib/types";
 
 const statuses: OrderStatus[] = [
   "pending",
+  "confirmed",
   "paid",
   "failed",
   "shipped",
@@ -62,7 +63,14 @@ export default async function AdminOrdersPage({
           >
             <span className="font-medium">#{order.id.slice(0, 8).toUpperCase()}</span>
             <span className="text-zinc-500">{order.contact_email}</span>
-            <span className="capitalize">{order.status}</span>
+            <span className="capitalize">
+              {order.status}
+              {order.payment_method === "cod" && (
+                <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium uppercase text-amber-800">
+                  COD
+                </span>
+              )}
+            </span>
             <span className="font-semibold">{formatPrice(order.total, order.currency)}</span>
           </Link>
         ))}

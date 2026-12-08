@@ -4,7 +4,7 @@ import Script from "next/script";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/lib/cart-store";
-import type { ShippingAddress } from "@/lib/types";
+import type { PaymentMethod, ShippingAddress } from "@/lib/types";
 
 declare global {
   interface Window {
@@ -21,12 +21,14 @@ export function RazorpayButton({
   contactPhone,
   shippingAddress,
   discountCode,
+  paymentMethod = "razorpay",
   disabled,
 }: {
   contactEmail: string;
   contactPhone: string;
   shippingAddress: ShippingAddress;
   discountCode: string | null;
+  paymentMethod?: PaymentMethod;
   disabled: boolean;
 }) {
   const [loading, setLoading] = useState(false);
@@ -47,6 +49,7 @@ export function RazorpayButton({
           contactPhone,
           shippingAddress,
           discountCode,
+          paymentMethod,
         }),
       });
       const data = await res.json();
@@ -54,6 +57,12 @@ export function RazorpayButton({
       if (!res.ok) {
         setError(data.error ?? "Something went wrong. Please try again.");
         setLoading(false);
+        return;
+      }
+
+      if (paymentMethod === "cod") {
+        clear();
+        router.push(`/checkout/success?order=${data.orderId}&cod=1`);
         return;
       }
 
@@ -113,7 +122,7 @@ export function RazorpayButton({
         onClick={handlePay}
         className="btn-primary w-full"
       >
-        {loading ? "Processing…" : "Pay now"}
+        {loading ? "Processing…" : paymentMethod === "cod" ? "Place order (Cash on Delivery)" : "Pay now"}
       </button>
     </div>
   );

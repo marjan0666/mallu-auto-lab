@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCartStore } from "@/lib/cart-store";
 import { formatPrice } from "@/lib/format";
 import { RazorpayButton } from "@/components/RazorpayButton";
-import type { ShippingAddress } from "@/lib/types";
+import type { PaymentMethod, ShippingAddress } from "@/lib/types";
 
 const emptyAddress: ShippingAddress = {
   full_name: "",
@@ -23,6 +23,7 @@ export default function CheckoutPage() {
   const [hydrated, setHydrated] = useState(false);
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState<ShippingAddress>(emptyAddress);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("razorpay");
   const [discountInput, setDiscountInput] = useState("");
   const [applying, setApplying] = useState(false);
   const [discountError, setDiscountError] = useState<string | null>(null);
@@ -227,11 +228,42 @@ export default function CheckoutPage() {
             <span>{formatPrice(Math.max(subtotal() - (appliedDiscount?.amount ?? 0), 0))}</span>
           </div>
 
+          <fieldset className="space-y-2 border-t border-zinc-200 pt-4">
+            <legend className="mb-2 text-sm font-semibold text-zinc-900">Payment method</legend>
+            {(
+              [
+                { value: "razorpay", label: "Pay online", hint: "UPI, cards, net banking (Razorpay)" },
+                { value: "cod", label: "Cash on Delivery", hint: "Pay in cash when your order arrives" },
+              ] as const
+            ).map((opt) => (
+              <label
+                key={opt.value}
+                className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm ${
+                  paymentMethod === opt.value ? "border-zinc-900" : "border-zinc-200"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value={opt.value}
+                  checked={paymentMethod === opt.value}
+                  onChange={() => setPaymentMethod(opt.value)}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="block font-medium text-zinc-900">{opt.label}</span>
+                  <span className="block text-xs text-zinc-500">{opt.hint}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+
           <RazorpayButton
             contactEmail={email}
             contactPhone={address.phone}
             shippingAddress={address}
             discountCode={appliedDiscount?.code ?? null}
+            paymentMethod={paymentMethod}
             disabled={!formValid}
           />
         </div>

@@ -44,12 +44,15 @@ export interface Product {
 
 export type OrderStatus =
   | "pending"
+  | "confirmed"
   | "paid"
   | "failed"
   | "shipped"
   | "delivered"
   | "cancelled"
   | "refunded";
+
+export type PaymentMethod = "razorpay" | "cod";
 
 export interface ShippingAddress {
   full_name: string;
@@ -66,6 +69,7 @@ export interface Order {
   id: string;
   user_id: string | null;
   status: OrderStatus;
+  payment_method: PaymentMethod;
   subtotal: number;
   total: number;
   currency: string;
