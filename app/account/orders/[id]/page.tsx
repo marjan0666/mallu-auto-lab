@@ -5,6 +5,9 @@ import { getCurrentUser } from "@/lib/auth";
 import { getCustomerOrder } from "@/lib/customer-orders";
 import { formatPrice } from "@/lib/format";
 import { OrderProgress, OrderStatusBadge } from "@/components/OrderStatus";
+import { ReturnRequestButton } from "@/components/ReturnRequestButton";
+import { getOrderReturnInfo } from "@/lib/customer-returns";
+import { RETURN_STATUS_BADGE, RETURN_STATUS_LABELS } from "@/lib/returns";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +25,13 @@ export default async function MyOrderDetailPage({
   const address = order.shipping_address;
   const subtotal = Number(order.subtotal);
   const discount = Number(order.discount_amount ?? 0);
+  const returnInfo = await getOrderReturnInfo(order);
+  const formatDeadline = (d: Date) =>
+    d.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      timeZone: "Asia/Kolkata",
+    });
 
   return (
     <div className="container-page max-w-3xl py-12">
@@ -50,13 +60,24 @@ export default async function MyOrderDetailPage({
         <OrderProgress status={order.status} />
       </div>
 
+      {order.status === "delivered" && returnInfo.deadline && (
+        <p className="mt-4 rounded-md bg-zinc-50 px-4 py-3 text-sm text-zinc-600">
+          {returnInfo.windowOpen
+            ? `Need to return something? You can request a return until ${formatDeadline(returnInfo.deadline)}.`
+            : `The return window for this order closed on ${formatDeadline(returnInfo.deadline)}.`}
+        </p>
+      )}
+
       <section className="mt-8 rounded-lg border border-zinc-200">
         <h2 className="border-b border-zinc-200 px-5 py-3 text-sm font-semibold text-zinc-900">
           Items
         </h2>
         <ul className="divide-y divide-zinc-100 px-5">
           {order.order_items.map((item) => (
-            <li key={item.id} className="flex items-center gap-4 py-4">
+            <li
+              key={item.id}
+              className="flex flex-wrap items-center gap-4 py-4"
+            >
               <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md bg-zinc-100">
                 {item.image_url && (
                   <Image
@@ -83,6 +104,36 @@ export default async function MyOrderDetailPage({
               <p className="text-sm font-medium">
                 {formatPrice(item.unit_price * item.quantity, order.currency)}
               </p>
+              {(() => {
+                const state = returnInfo.items[item.id];
+                if (state?.kind === "requested") {
+                  return (
+                    <div className="w-full text-right">
+                      <span
+                        className={`rounded px-2 py-0.5 text-xs font-semibold ${RETURN_STATUS_BADGE[state.request.status]}`}
+                      >
+                        {RETURN_STATUS_LABELS[state.request.status]}
+                      </span>
+                      {state.request.admin_note && (
+                        <p className="mt-1 text-xs text-zinc-500">
+                          Note from us: {state.request.admin_note}
+                        </p>
+                      )}
+                    </div>
+                  );
+                }
+                if (state?.kind === "eligible") {
+                  return (
+                    <div className="flex w-full justify-end">
+                      <ReturnRequestButton
+                        orderItemId={item.id}
+                        deadlineLabel={formatDeadline(state.deadline)}
+                      />
+                    </div>
+                  );
+                }
+                return null;
+              })()}
             </li>
           ))}
         </ul>

@@ -5,6 +5,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { getCustomerOrders } from "@/lib/customer-orders";
 import { formatPrice } from "@/lib/format";
 import { OrderProgress, OrderStatusBadge } from "@/components/OrderStatus";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getReturnSettings, returnDeadline } from "@/lib/returns";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +14,10 @@ export default async function MyOrdersPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/account/orders");
 
-  const orders = await getCustomerOrders(user);
+  const [orders, returnSettings] = await Promise.all([
+    getCustomerOrders(user),
+    getReturnSettings(createAdminClient()),
+  ]);
 
   return (
     <div className="container-page py-12">
@@ -109,12 +114,39 @@ export default async function MyOrdersPage() {
                       {formatPrice(order.total, order.currency)}
                     </span>
                   </p>
-                  <Link
-                    href={`/account/orders/${order.id}`}
-                    className="text-sm font-medium text-brand-600 hover:underline"
-                  >
-                    View order details →
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-4">
+                    {(() => {
+                      const deadline = returnDeadline(
+                        order,
+                        returnSettings.windowDays,
+                      );
+                      if (
+                        !returnSettings.enabled ||
+                        !deadline ||
+                        Date.now() > deadline.getTime()
+                      )
+                        return null;
+                      return (
+                        <Link
+                          href={`/account/orders/${order.id}`}
+                          className="text-xs font-medium text-zinc-600 hover:underline"
+                        >
+                          ↩ Return available until{" "}
+                          {deadline.toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "short",
+                            timeZone: "Asia/Kolkata",
+                          })}
+                        </Link>
+                      );
+                    })()}
+                    <Link
+                      href={`/account/orders/${order.id}`}
+                      className="text-sm font-medium text-brand-600 hover:underline"
+                    >
+                      View order details →
+                    </Link>
+                  </div>
                 </div>
               </div>
             </article>

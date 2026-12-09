@@ -39,6 +39,7 @@ export async function saveProduct(formData: FormData) {
   const isActive = formData.get("is_active") === "on";
   const isFeatured = formData.get("is_featured") === "on";
   const codEnabled = formData.get("cod_enabled") === "on";
+  const returnsEnabled = formData.get("returns_enabled") === "on";
   const images = JSON.parse(String(formData.get("images") || "[]")) as string[];
   const tags = String(formData.get("tags") ?? "")
     .split(",")
@@ -57,6 +58,7 @@ export async function saveProduct(formData: FormData) {
     is_active: isActive,
     is_featured: isFeatured,
     cod_enabled: codEnabled,
+    returns_enabled: returnsEnabled,
     images,
     tags,
   };
@@ -99,6 +101,20 @@ export async function toggleProductCod(formData: FormData) {
   const enabled = formData.get("enabled") === "true";
 
   await supabase.from("products").update({ cod_enabled: enabled }).eq("id", id);
+
+  revalidatePath("/admin/products");
+}
+
+export async function toggleProductReturns(formData: FormData) {
+  await requireAdmin();
+  const supabase = createClient();
+  const id = String(formData.get("id") ?? "");
+  const enabled = formData.get("enabled") === "true";
+
+  await supabase
+    .from("products")
+    .update({ returns_enabled: enabled })
+    .eq("id", id);
 
   revalidatePath("/admin/products");
 }

@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/format";
-import { deleteProduct, toggleProductCod } from "./actions";
+import {
+  deleteProduct,
+  toggleProductCod,
+  toggleProductReturns,
+} from "./actions";
 import type { Product } from "@/lib/types";
 
 export default async function AdminProductsPage({
@@ -80,6 +84,29 @@ export default async function AdminProductsPage({
                   }`}
                 >
                   COD {product.cod_enabled ? "ON" : "OFF"}
+                </button>
+              </form>
+              <form action={toggleProductReturns}>
+                <input type="hidden" name="id" value={product.id} />
+                <input
+                  type="hidden"
+                  name="enabled"
+                  value={product.returns_enabled ? "false" : "true"}
+                />
+                <button
+                  type="submit"
+                  title={
+                    product.returns_enabled
+                      ? "Click to turn returns off for this product"
+                      : "Click to turn returns on for this product"
+                  }
+                  className={`rounded px-2 py-0.5 text-xs font-semibold ${
+                    product.returns_enabled
+                      ? "bg-green-100 text-green-700"
+                      : "bg-zinc-100 text-zinc-500"
+                  }`}
+                >
+                  Returns {product.returns_enabled ? "ON" : "OFF"}
                 </button>
               </form>
               <Link
