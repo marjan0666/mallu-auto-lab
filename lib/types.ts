@@ -37,6 +37,7 @@ export interface Product {
   is_active: boolean;
   is_featured: boolean;
   cod_enabled: boolean;
+  returns_enabled: boolean;
   created_at: string;
   updated_at: string;
   collection?: Collection | null;
@@ -83,6 +84,7 @@ export interface Order {
   discount_code: string | null;
   discount_amount: number;
   notes: string | null;
+  delivered_at?: string | null;
   created_at: string;
   updated_at: string;
   items?: OrderItem[];

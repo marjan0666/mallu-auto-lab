@@ -162,6 +162,14 @@ export function AdminProductForm({
           />
           Cash on Delivery available
         </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="returns_enabled"
+            defaultChecked={product?.returns_enabled ?? true}
+          />
+          Returns allowed
+        </label>
       </div>
 
       <div>

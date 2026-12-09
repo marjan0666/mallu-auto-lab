@@ -11,15 +11,16 @@ export default async function EditProductPage({
 }) {
   const supabase = createClient();
 
-  const [{ data: product }, { data: variants }, { data: collections }] = await Promise.all([
-    supabase.from("products").select("*").eq("id", params.id).single(),
-    supabase
-      .from("product_variants")
-      .select("*")
-      .eq("product_id", params.id)
-      .order("sort_order"),
-    supabase.from("collections").select("*").order("sort_order"),
-  ]);
+  const [{ data: product }, { data: variants }, { data: collections }] =
+    await Promise.all([
+      supabase.from("products").select("*").eq("id", params.id).single(),
+      supabase
+        .from("product_variants")
+        .select("*")
+        .eq("product_id", params.id)
+        .order("sort_order"),
+      supabase.from("collections").select("*").order("sort_order"),
+    ]);
 
   if (!product) notFound();
 

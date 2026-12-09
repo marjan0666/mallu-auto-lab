@@ -25,7 +25,10 @@ export async function GET() {
     .select(columns.join(","))
     .order("created_at", { ascending: false });
 
-  const csv = toCsv((products ?? []) as unknown as Record<string, unknown>[], columns);
+  const csv = toCsv(
+    (products ?? []) as unknown as Record<string, unknown>[],
+    columns,
+  );
 
   return new NextResponse(csv, {
     headers: {
