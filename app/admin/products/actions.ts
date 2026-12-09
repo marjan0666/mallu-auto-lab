@@ -7,7 +7,13 @@ import { requireAdmin } from "@/lib/auth";
 import { slugify } from "@/lib/format";
 
 function parseVariants(raw: string) {
-  return (JSON.parse(raw || "[]") as { name: string; price_override: string; stock: string }[])
+  return (
+    JSON.parse(raw || "[]") as {
+      name: string;
+      price_override: string;
+      stock: string;
+    }[]
+  )
     .filter((v) => v.name.trim())
     .map((v, index) => ({
       name: v.name.trim(),
@@ -32,6 +38,7 @@ export async function saveProduct(formData: FormData) {
   const collectionId = (formData.get("collection_id") as string) || null;
   const isActive = formData.get("is_active") === "on";
   const isFeatured = formData.get("is_featured") === "on";
+  const codEnabled = formData.get("cod_enabled") === "on";
   const images = JSON.parse(String(formData.get("images") || "[]")) as string[];
   const tags = String(formData.get("tags") ?? "")
     .split(",")
@@ -49,6 +56,7 @@ export async function saveProduct(formData: FormData) {
     collection_id: collectionId,
     is_active: isActive,
     is_featured: isFeatured,
+    cod_enabled: codEnabled,
     images,
     tags,
   };
@@ -56,7 +64,10 @@ export async function saveProduct(formData: FormData) {
   let productId = id;
 
   if (id) {
-    const { error } = await supabase.from("products").update(payload).eq("id", id);
+    const { error } = await supabase
+      .from("products")
+      .update(payload)
+      .eq("id", id);
     if (error) throw new Error(error.message);
   } else {
     const { data, error } = await supabase
@@ -79,6 +90,17 @@ export async function saveProduct(formData: FormData) {
   revalidatePath("/shop");
   revalidatePath(`/products/${slug}`);
   redirect("/admin/products");
+}
+
+export async function toggleProductCod(formData: FormData) {
+  await requireAdmin();
+  const supabase = createClient();
+  const id = String(formData.get("id") ?? "");
+  const enabled = formData.get("enabled") === "true";
+
+  await supabase.from("products").update({ cod_enabled: enabled }).eq("id", id);
+
+  revalidatePath("/admin/products");
 }
 
 export async function deleteProduct(formData: FormData) {

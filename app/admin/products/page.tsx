@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/format";
-import { deleteProduct } from "./actions";
+import { deleteProduct, toggleProductCod } from "./actions";
 import type { Product } from "@/lib/types";
 
 export default async function AdminProductsPage({
@@ -10,7 +10,10 @@ export default async function AdminProductsPage({
   searchParams: { q?: string };
 }) {
   const supabase = createClient();
-  let query = supabase.from("products").select("*").order("created_at", { ascending: false });
+  let query = supabase
+    .from("products")
+    .select("*")
+    .order("created_at", { ascending: false });
 
   if (searchParams.q) {
     query = query.ilike("title", `%${searchParams.q}%`);
@@ -44,7 +47,10 @@ export default async function AdminProductsPage({
 
       <div className="mt-6 divide-y divide-zinc-200 rounded-lg border border-zinc-200">
         {((products ?? []) as Product[]).map((product) => (
-          <div key={product.id} className="flex items-center justify-between p-4">
+          <div
+            key={product.id}
+            className="flex items-center justify-between p-4"
+          >
             <div>
               <p className="text-sm font-medium">{product.title}</p>
               <p className="text-xs text-zinc-500">
@@ -53,6 +59,29 @@ export default async function AdminProductsPage({
               </p>
             </div>
             <div className="flex items-center gap-3">
+              <form action={toggleProductCod}>
+                <input type="hidden" name="id" value={product.id} />
+                <input
+                  type="hidden"
+                  name="enabled"
+                  value={product.cod_enabled ? "false" : "true"}
+                />
+                <button
+                  type="submit"
+                  title={
+                    product.cod_enabled
+                      ? "Click to turn COD off for this product"
+                      : "Click to turn COD on for this product"
+                  }
+                  className={`rounded px-2 py-0.5 text-xs font-semibold ${
+                    product.cod_enabled
+                      ? "bg-green-100 text-green-700"
+                      : "bg-zinc-100 text-zinc-500"
+                  }`}
+                >
+                  COD {product.cod_enabled ? "ON" : "OFF"}
+                </button>
+              </form>
               <Link
                 href={`/admin/products/${product.id}`}
                 className="text-sm font-medium text-brand-600"
@@ -61,7 +90,9 @@ export default async function AdminProductsPage({
               </Link>
               <form action={deleteProduct}>
                 <input type="hidden" name="id" value={product.id} />
-                <button className="text-sm font-medium text-red-600">Delete</button>
+                <button className="text-sm font-medium text-red-600">
+                  Delete
+                </button>
               </form>
             </div>
           </div>

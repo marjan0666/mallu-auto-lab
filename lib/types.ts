@@ -36,6 +36,7 @@ export interface Product {
   collection_id: string | null;
   is_active: boolean;
   is_featured: boolean;
+  cod_enabled: boolean;
   created_at: string;
   updated_at: string;
   collection?: Collection | null;

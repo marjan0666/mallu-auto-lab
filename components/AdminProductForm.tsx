@@ -28,16 +28,19 @@ export function AdminProductForm({
           price_override: v.price_override?.toString() ?? "",
           stock: v.stock.toString(),
         }))
-      : []
+      : [],
   );
 
   function addVariant() {
-    setVariantDrafts((prev) => [...prev, { name: "", price_override: "", stock: "0" }]);
+    setVariantDrafts((prev) => [
+      ...prev,
+      { name: "", price_override: "", stock: "0" },
+    ]);
   }
 
   function updateVariant(index: number, patch: Partial<VariantDraft>) {
     setVariantDrafts((prev) =>
-      prev.map((v, i) => (i === index ? { ...v, ...patch } : v))
+      prev.map((v, i) => (i === index ? { ...v, ...patch } : v)),
     );
   }
 
@@ -51,7 +54,12 @@ export function AdminProductForm({
 
       <div>
         <label className="label">Title</label>
-        <input name="title" required defaultValue={product?.title} className="input" />
+        <input
+          name="title"
+          required
+          defaultValue={product?.title}
+          className="input"
+        />
       </div>
 
       <div>
@@ -131,18 +139,37 @@ export function AdminProductForm({
 
       <div className="flex gap-6">
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="is_active" defaultChecked={product?.is_active ?? true} />
+          <input
+            type="checkbox"
+            name="is_active"
+            defaultChecked={product?.is_active ?? true}
+          />
           Visible in store
         </label>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="is_featured" defaultChecked={product?.is_featured} />
+          <input
+            type="checkbox"
+            name="is_featured"
+            defaultChecked={product?.is_featured}
+          />
           Featured on homepage
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="cod_enabled"
+            defaultChecked={product?.cod_enabled ?? true}
+          />
+          Cash on Delivery available
         </label>
       </div>
 
       <div>
         <label className="label">Images</label>
-        <AdminImageUploader name="images" initialImages={product?.images ?? []} />
+        <AdminImageUploader
+          name="images"
+          initialImages={product?.images ?? []}
+        />
       </div>
 
       <div>
@@ -161,7 +188,9 @@ export function AdminProductForm({
                 type="number"
                 step="0.01"
                 value={v.price_override}
-                onChange={(e) => updateVariant(i, { price_override: e.target.value })}
+                onChange={(e) =>
+                  updateVariant(i, { price_override: e.target.value })
+                }
                 className="input w-32"
               />
               <input
@@ -181,10 +210,18 @@ export function AdminProductForm({
             </div>
           ))}
         </div>
-        <button type="button" onClick={addVariant} className="btn-secondary mt-2 text-sm">
+        <button
+          type="button"
+          onClick={addVariant}
+          className="btn-secondary mt-2 text-sm"
+        >
           + Add variant
         </button>
-        <input type="hidden" name="variants" value={JSON.stringify(variantDrafts)} />
+        <input
+          type="hidden"
+          name="variants"
+          value={JSON.stringify(variantDrafts)}
+        />
       </div>
 
       <button type="submit" className="btn-primary">
