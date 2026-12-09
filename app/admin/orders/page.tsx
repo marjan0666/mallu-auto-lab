@@ -20,7 +20,10 @@ export default async function AdminOrdersPage({
   searchParams: { status?: string };
 }) {
   const supabase = createClient();
-  let query = supabase.from("orders").select("*").order("created_at", { ascending: false });
+  let query = supabase
+    .from("orders")
+    .select("*")
+    .order("created_at", { ascending: false });
 
   if (searchParams.status) {
     query = query.eq("status", searchParams.status);
@@ -41,7 +44,11 @@ export default async function AdminOrdersPage({
       </div>
 
       <form method="get" className="mt-4 flex gap-2">
-        <select name="status" defaultValue={searchParams.status ?? ""} className="input max-w-xs">
+        <select
+          name="status"
+          defaultValue={searchParams.status ?? ""}
+          className="input max-w-xs"
+        >
           <option value="">All statuses</option>
           {statuses.map((s) => (
             <option key={s} value={s}>
@@ -61,7 +68,9 @@ export default async function AdminOrdersPage({
             href={`/admin/orders/${order.id}`}
             className="flex items-center justify-between p-4 text-sm hover:bg-zinc-50"
           >
-            <span className="font-medium">#{order.id.slice(0, 8).toUpperCase()}</span>
+            <span className="font-medium">
+              #{order.id.slice(0, 8).toUpperCase()}
+            </span>
             <span className="text-zinc-500">{order.contact_email}</span>
             <span className="capitalize">
               {order.status}
@@ -71,7 +80,9 @@ export default async function AdminOrdersPage({
                 </span>
               )}
             </span>
-            <span className="font-semibold">{formatPrice(order.total, order.currency)}</span>
+            <span className="font-semibold">
+              {formatPrice(order.total, order.currency)}
+            </span>
           </Link>
         ))}
         {(!orders || orders.length === 0) && (
