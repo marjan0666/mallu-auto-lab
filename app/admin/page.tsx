@@ -4,12 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { formatPrice } from "@/lib/format";
 import { LOW_STOCK_THRESHOLD } from "@/lib/constants";
 import { LiveVisitors } from "@/components/LiveVisitors";
-
-interface DailyRevenueRow {
-  day: string;
-  revenue: number;
-  order_count: number;
-}
+import { RevenueSection, type RevenueDay } from "@/components/RevenueSection";
 
 interface TopProductRow {
   product_id: string;
@@ -53,7 +48,7 @@ export default async function AdminDashboardPage() {
     { count: productCount },
     { count: orderCount },
     { data: recentOrders },
-    { data: dailyRevenue },
+    revenueResult,
     { data: topProducts },
     { data: statusCounts },
     { data: lowStockProducts },
@@ -68,7 +63,7 @@ export default async function AdminDashboardPage() {
       .select("*")
       .order("created_at", { ascending: false })
       .limit(5),
-    admin.rpc("get_daily_revenue", { days: 30 }),
+    admin.rpc("get_daily_revenue_breakdown", { days: 30 }),
     admin.rpc("get_top_products", { limit_count: 5 }),
     admin.rpc("get_order_status_counts"),
     supabase
@@ -108,12 +103,12 @@ export default async function AdminDashboardPage() {
     },
   ];
 
-  const revenueRows = (dailyRevenue ?? []) as DailyRevenueRow[];
-  const totalRevenue30d = revenueRows.reduce(
-    (sum, r) => sum + Number(r.revenue),
+  const revenueDays = (revenueResult.data ?? []) as RevenueDay[];
+  const revenueReady = !revenueResult.error;
+  const totalRevenue30d = revenueDays.reduce(
+    (sum, d) => sum + Number(d.online_revenue) + Number(d.cod_revenue),
     0,
   );
-  const maxRevenue = Math.max(...revenueRows.map((r) => Number(r.revenue)), 1);
 
   return (
     <div>
@@ -135,6 +130,15 @@ export default async function AdminDashboardPage() {
           </p>
         </div>
       </div>
+
+      {revenueReady ? (
+        <RevenueSection days={revenueDays} />
+      ) : (
+        <p className="mt-10 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          Revenue breakdown isn&apos;t set up yet: run migration
+          0013_revenue_breakdown.sql in the Supabase SQL Editor.
+        </p>
+      )}
 
       <div className="mt-10">
         <LiveVisitors />
@@ -206,26 +210,6 @@ export default async function AdminDashboardPage() {
         )}
       </div>
 
-      <h2 className="mt-10 text-lg font-semibold text-zinc-900">
-        Revenue, last 30 days
-      </h2>
-      {revenueRows.length === 0 ? (
-        <p className="mt-3 text-sm text-zinc-500">No paid orders yet.</p>
-      ) : (
-        <div className="mt-4 flex h-32 items-end gap-1 rounded-lg border border-zinc-200 p-4">
-          {revenueRows.map((row) => (
-            <div
-              key={row.day}
-              className="group relative flex-1 rounded-t bg-brand-500"
-              style={{
-                height: `${Math.max((Number(row.revenue) / maxRevenue) * 100, 4)}%`,
-              }}
-              title={`${new Date(row.day).toLocaleDateString("en-IN", { month: "short", day: "numeric" })}: ${formatPrice(Number(row.revenue))} (${row.order_count} orders)`}
-            />
-          ))}
-        </div>
-      )}
-
       <div className="mt-10 grid gap-8 lg:grid-cols-2">
         <div>
           <h2 className="text-lg font-semibold text-zinc-900">Top products</h2>
@@ -242,7 +226,7 @@ export default async function AdminDashboardPage() {
               </div>
             ))}
             {(!topProducts || topProducts.length === 0) && (
-              <p className="p-3 text-sm text-zinc-500">No paid orders yet.</p>
+              <p className="p-3 text-sm text-zinc-500">No orders yet.</p>
             )}
           </div>
         </div>
