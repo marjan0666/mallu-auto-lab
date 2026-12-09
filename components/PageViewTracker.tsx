@@ -19,24 +19,59 @@ function getVisitorId(): string {
   }
 }
 
-// Records one page view per storefront navigation. Admin pages are skipped.
+const PING_MS = 30_000;
+
+function send(body: Record<string, unknown>) {
+  const json = JSON.stringify(body);
+  if (navigator.sendBeacon) {
+    navigator.sendBeacon(
+      "/api/track",
+      new Blob([json], { type: "application/json" }),
+    );
+  } else {
+    fetch("/api/track", { method: "POST", body: json, keepalive: true }).catch(
+      () => {},
+    );
+  }
+}
+
+// Records one page view per storefront navigation, and while the tab is
+// visible sends a small "still here" ping every 30 seconds so the admin
+// can see live visitors. Admin pages are skipped.
 export function PageViewTracker() {
   const pathname = usePathname();
 
   useEffect(() => {
     if (!pathname || pathname.startsWith("/admin")) return;
 
-    const body = JSON.stringify({
+    const visitorId = getVisitorId();
+    send({
+      type: "view",
       path: pathname,
-      visitorId: getVisitorId(),
+      visitorId,
       referrer: document.referrer || null,
     });
 
-    if (navigator.sendBeacon) {
-      navigator.sendBeacon("/api/track", new Blob([body], { type: "application/json" }));
-    } else {
-      fetch("/api/track", { method: "POST", body, keepalive: true }).catch(() => {});
-    }
+    const ping = () => {
+      if (document.visibilityState === "visible") {
+        send({ type: "ping", path: pathname, visitorId });
+      }
+    };
+    const timer = setInterval(ping, PING_MS);
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") ping();
+      else send({ type: "leave", path: pathname, visitorId });
+    };
+    const onLeave = () => send({ type: "leave", path: pathname, visitorId });
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onLeave);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onLeave);
+    };
   }, [pathname]);
 
   return null;

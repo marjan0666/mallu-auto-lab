@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatPrice } from "@/lib/format";
 import { LOW_STOCK_THRESHOLD } from "@/lib/constants";
+import { LiveVisitors } from "@/components/LiveVisitors";
 
 interface DailyRevenueRow {
   day: string;
@@ -62,7 +63,11 @@ export default async function AdminDashboardPage() {
   ] = await Promise.all([
     supabase.from("products").select("*", { count: "exact", head: true }),
     supabase.from("orders").select("*", { count: "exact", head: true }),
-    supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(5),
+    supabase
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(5),
     admin.rpc("get_daily_revenue", { days: 30 }),
     admin.rpc("get_top_products", { limit_count: 5 }),
     admin.rpc("get_order_status_counts"),
@@ -80,16 +85,34 @@ export default async function AdminDashboardPage() {
 
   const visitors = ((visitorSummary ?? []) as VisitorSummaryRow[])[0];
   const visitorRows = (dailyVisitors ?? []) as DailyVisitorsRow[];
-  const maxVisitors = Math.max(...visitorRows.map((r) => Number(r.visitors)), 1);
+  const maxVisitors = Math.max(
+    ...visitorRows.map((r) => Number(r.visitors)),
+    1,
+  );
   const visitorCards = [
-    { label: "Visitors today", value: visitors?.visitors_today, sub: `${visitors?.views_today ?? 0} page views` },
+    {
+      label: "Visitors today",
+      value: visitors?.visitors_today,
+      sub: `${visitors?.views_today ?? 0} page views`,
+    },
     { label: "Visitors (7 days)", value: visitors?.visitors_7d },
-    { label: "Visitors (30 days)", value: visitors?.visitors_30d, sub: `${visitors?.views_30d ?? 0} page views` },
-    { label: "All-time visitors", value: visitors?.visitors_all_time, sub: `${visitors?.views_all_time ?? 0} page views` },
+    {
+      label: "Visitors (30 days)",
+      value: visitors?.visitors_30d,
+      sub: `${visitors?.views_30d ?? 0} page views`,
+    },
+    {
+      label: "All-time visitors",
+      value: visitors?.visitors_all_time,
+      sub: `${visitors?.views_all_time ?? 0} page views`,
+    },
   ];
 
   const revenueRows = (dailyRevenue ?? []) as DailyRevenueRow[];
-  const totalRevenue30d = revenueRows.reduce((sum, r) => sum + Number(r.revenue), 0);
+  const totalRevenue30d = revenueRows.reduce(
+    (sum, r) => sum + Number(r.revenue),
+    0,
+  );
   const maxRevenue = Math.max(...revenueRows.map((r) => Number(r.revenue)), 1);
 
   return (
@@ -107,25 +130,43 @@ export default async function AdminDashboardPage() {
         </div>
         <div className="rounded-lg border border-zinc-200 p-5">
           <p className="text-sm text-zinc-500">Revenue (last 30 days)</p>
-          <p className="mt-1 text-2xl font-bold">{formatPrice(totalRevenue30d)}</p>
+          <p className="mt-1 text-2xl font-bold">
+            {formatPrice(totalRevenue30d)}
+          </p>
         </div>
       </div>
 
-      <h2 className="mt-10 text-lg font-semibold text-zinc-900">Website visitors</h2>
+      <div className="mt-10">
+        <LiveVisitors />
+      </div>
+
+      <h2 className="mt-10 text-lg font-semibold text-zinc-900">
+        Website visitors
+      </h2>
       <p className="mt-1 text-sm text-zinc-500">
-        Unique people who opened the store (counted once per browser). Admin pages are not counted.
+        Unique people who opened the store (counted once per browser). Admin
+        pages are not counted.
       </p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {visitorCards.map((card) => (
-          <div key={card.label} className="rounded-lg border border-zinc-200 p-5">
+          <div
+            key={card.label}
+            className="rounded-lg border border-zinc-200 p-5"
+          >
             <p className="text-sm text-zinc-500">{card.label}</p>
-            <p className="mt-1 text-2xl font-bold">{Number(card.value ?? 0).toLocaleString("en-IN")}</p>
-            {card.sub && <p className="mt-1 text-xs text-zinc-500">{card.sub}</p>}
+            <p className="mt-1 text-2xl font-bold">
+              {Number(card.value ?? 0).toLocaleString("en-IN")}
+            </p>
+            {card.sub && (
+              <p className="mt-1 text-xs text-zinc-500">{card.sub}</p>
+            )}
           </div>
         ))}
       </div>
 
-      <h3 className="mt-6 text-sm font-semibold text-zinc-900">Visitors per day, last 30 days</h3>
+      <h3 className="mt-6 text-sm font-semibold text-zinc-900">
+        Visitors per day, last 30 days
+      </h3>
       {visitorRows.every((r) => Number(r.visitors) === 0) ? (
         <p className="mt-3 text-sm text-zinc-500">No visits recorded yet.</p>
       ) : (
@@ -134,18 +175,27 @@ export default async function AdminDashboardPage() {
             <div
               key={row.day}
               className="flex-1 rounded-t bg-brand-500"
-              style={{ height: `${Math.max((Number(row.visitors) / maxVisitors) * 100, 2)}%` }}
+              style={{
+                height: `${Math.max((Number(row.visitors) / maxVisitors) * 100, 2)}%`,
+              }}
               title={`${new Date(row.day).toLocaleDateString("en-IN", { month: "short", day: "numeric" })}: ${row.visitors} visitors, ${row.views} page views`}
             />
           ))}
         </div>
       )}
 
-      <h3 className="mt-6 text-sm font-semibold text-zinc-900">Most viewed pages, last 30 days</h3>
+      <h3 className="mt-6 text-sm font-semibold text-zinc-900">
+        Most viewed pages, last 30 days
+      </h3>
       <div className="mt-3 divide-y divide-zinc-200 rounded-lg border border-zinc-200">
         {((topPages ?? []) as TopPageRow[]).map((page) => (
-          <div key={page.path} className="flex items-center justify-between gap-4 p-3 text-sm">
-            <span className="truncate">{page.path === "/" ? "Home" : page.path}</span>
+          <div
+            key={page.path}
+            className="flex items-center justify-between gap-4 p-3 text-sm"
+          >
+            <span className="truncate">
+              {page.path === "/" ? "Home" : page.path}
+            </span>
             <span className="shrink-0 text-zinc-500">
               {page.views} views · {page.visitors} visitors
             </span>
@@ -156,7 +206,9 @@ export default async function AdminDashboardPage() {
         )}
       </div>
 
-      <h2 className="mt-10 text-lg font-semibold text-zinc-900">Revenue, last 30 days</h2>
+      <h2 className="mt-10 text-lg font-semibold text-zinc-900">
+        Revenue, last 30 days
+      </h2>
       {revenueRows.length === 0 ? (
         <p className="mt-3 text-sm text-zinc-500">No paid orders yet.</p>
       ) : (
@@ -165,7 +217,9 @@ export default async function AdminDashboardPage() {
             <div
               key={row.day}
               className="group relative flex-1 rounded-t bg-brand-500"
-              style={{ height: `${Math.max((Number(row.revenue) / maxRevenue) * 100, 4)}%` }}
+              style={{
+                height: `${Math.max((Number(row.revenue) / maxRevenue) * 100, 4)}%`,
+              }}
               title={`${new Date(row.day).toLocaleDateString("en-IN", { month: "short", day: "numeric" })}: ${formatPrice(Number(row.revenue))} (${row.order_count} orders)`}
             />
           ))}
@@ -177,9 +231,14 @@ export default async function AdminDashboardPage() {
           <h2 className="text-lg font-semibold text-zinc-900">Top products</h2>
           <div className="mt-4 divide-y divide-zinc-200 rounded-lg border border-zinc-200">
             {((topProducts ?? []) as TopProductRow[]).map((p) => (
-              <div key={p.product_id} className="flex items-center justify-between p-3 text-sm">
+              <div
+                key={p.product_id}
+                className="flex items-center justify-between p-3 text-sm"
+              >
                 <span className="truncate pr-2">{p.title}</span>
-                <span className="shrink-0 text-zinc-500">{p.quantity_sold} sold</span>
+                <span className="shrink-0 text-zinc-500">
+                  {p.quantity_sold} sold
+                </span>
               </div>
             ))}
             {(!topProducts || topProducts.length === 0) && (
@@ -189,10 +248,15 @@ export default async function AdminDashboardPage() {
         </div>
 
         <div>
-          <h2 className="text-lg font-semibold text-zinc-900">Orders by status</h2>
+          <h2 className="text-lg font-semibold text-zinc-900">
+            Orders by status
+          </h2>
           <div className="mt-4 divide-y divide-zinc-200 rounded-lg border border-zinc-200">
             {((statusCounts ?? []) as StatusCountRow[]).map((s) => (
-              <div key={s.status} className="flex items-center justify-between p-3 text-sm">
+              <div
+                key={s.status}
+                className="flex items-center justify-between p-3 text-sm"
+              >
                 <span className="capitalize">{s.status}</span>
                 <span className="font-semibold">{s.count}</span>
               </div>
@@ -213,7 +277,11 @@ export default async function AdminDashboardPage() {
             className="flex items-center justify-between p-3 text-sm hover:bg-zinc-50"
           >
             <span>{p.title}</span>
-            <span className={p.stock === 0 ? "font-semibold text-red-600" : "text-amber-600"}>
+            <span
+              className={
+                p.stock === 0 ? "font-semibold text-red-600" : "text-amber-600"
+              }
+            >
               {p.stock === 0 ? "Out of stock" : `${p.stock} left`}
             </span>
           </Link>
@@ -223,7 +291,9 @@ export default async function AdminDashboardPage() {
         )}
       </div>
 
-      <h2 className="mt-10 text-lg font-semibold text-zinc-900">Recent orders</h2>
+      <h2 className="mt-10 text-lg font-semibold text-zinc-900">
+        Recent orders
+      </h2>
       <div className="mt-4 divide-y divide-zinc-200 rounded-lg border border-zinc-200">
         {(recentOrders ?? []).map((order) => (
           <Link
@@ -234,7 +304,9 @@ export default async function AdminDashboardPage() {
             <span>#{order.id.slice(0, 8).toUpperCase()}</span>
             <span>{order.contact_email}</span>
             <span className="capitalize">{order.status}</span>
-            <span className="font-semibold">{formatPrice(order.total, order.currency)}</span>
+            <span className="font-semibold">
+              {formatPrice(order.total, order.currency)}
+            </span>
           </Link>
         ))}
       </div>
