@@ -6,6 +6,7 @@ import type { Order, OrderItem, OrderStatus } from "@/lib/types";
 
 const statuses: OrderStatus[] = [
   "pending",
+  "confirmed",
   "paid",
   "failed",
   "shipped",
@@ -76,6 +77,12 @@ export default async function AdminOrderDetailPage({
           <h2 className="text-sm font-semibold text-zinc-900">Contact</h2>
           <p className="mt-1 text-sm text-zinc-600">{typedOrder.contact_email}</p>
           <p className="text-sm text-zinc-600">{typedOrder.contact_phone}</p>
+          <h2 className="mt-4 text-sm font-semibold text-zinc-900">Payment</h2>
+          <p className="mt-1 text-sm text-zinc-600">
+            {typedOrder.payment_method === "cod"
+              ? "Cash on Delivery — collect cash on delivery"
+              : "Paid online (Razorpay)"}
+          </p>
         </div>
         <div>
           <h2 className="text-sm font-semibold text-zinc-900">Shipping address</h2>

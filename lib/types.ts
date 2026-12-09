@@ -44,12 +44,15 @@ export interface Product {
 
 export type OrderStatus =
   | "pending"
+  | "confirmed"
   | "paid"
   | "failed"
   | "shipped"
   | "delivered"
   | "cancelled"
   | "refunded";
+
+export type PaymentMethod = "razorpay" | "cod";
 
 export interface ShippingAddress {
   full_name: string;
@@ -66,6 +69,7 @@ export interface Order {
   id: string;
   user_id: string | null;
   status: OrderStatus;
+  payment_method: PaymentMethod;
   subtotal: number;
   total: number;
   currency: string;
@@ -75,10 +79,23 @@ export interface Order {
   razorpay_order_id: string | null;
   razorpay_payment_id: string | null;
   razorpay_signature: string | null;
+  discount_code: string | null;
+  discount_amount: number;
   notes: string | null;
   created_at: string;
   updated_at: string;
   items?: OrderItem[];
+}
+
+export interface DiscountCode {
+  id: string;
+  code: string;
+  discount_type: "percent" | "fixed";
+  discount_value: number;
+  is_active: boolean;
+  expires_at: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface OrderItem {

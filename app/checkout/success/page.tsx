@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function CheckoutSuccessPage({
   searchParams,
 }: {
-  searchParams: { order?: string };
+  searchParams: { order?: string; cod?: string };
 }) {
   return (
     <div className="container-page py-20 text-center">
@@ -15,6 +15,11 @@ export default function CheckoutSuccessPage({
         )}
         A confirmation email is on its way to you.
       </p>
+      {searchParams.cod && (
+        <p className="mt-2 text-zinc-600">
+          You chose Cash on Delivery — please keep the amount ready when your order arrives.
+        </p>
+      )}
       <Link href="/shop" className="btn-primary mt-8 inline-flex">
         Continue shopping
       </Link>

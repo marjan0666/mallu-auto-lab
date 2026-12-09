@@ -40,6 +40,9 @@ export function AdminOrderNotificationEmail({ order, items }: Props) {
           <Text>
             {order.contact_email} · {order.contact_phone ?? "no phone"}
           </Text>
+          <Text style={{ fontWeight: 700 }}>
+            Payment: {order.payment_method === "cod" ? "CASH ON DELIVERY — collect cash" : "Paid online (Razorpay)"}
+          </Text>
 
           <Section style={{ marginTop: "16px" }}>
             {items.map((item) => (
@@ -59,6 +62,21 @@ export function AdminOrderNotificationEmail({ order, items }: Props) {
               </Row>
             ))}
           </Section>
+
+          {order.discount_amount > 0 && (
+            <Row>
+              <Column>
+                <Text style={{ margin: 0, color: "#16a34a" }}>
+                  Discount {order.discount_code ? `(${order.discount_code})` : ""}
+                </Text>
+              </Column>
+              <Column align="right">
+                <Text style={{ margin: 0, color: "#16a34a" }}>
+                  −{formatPrice(order.discount_amount, order.currency)}
+                </Text>
+              </Column>
+            </Row>
+          )}
 
           <Row style={{ borderTop: "1px solid #e4e4e7", paddingTop: "12px" }}>
             <Column>
