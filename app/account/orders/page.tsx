@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getCustomerOrders } from "@/lib/customer-orders";
 import { formatPrice } from "@/lib/format";
 import { OrderProgress, OrderStatusBadge } from "@/components/OrderStatus";
+import { OrderTracking } from "@/components/OrderTracking";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getReturnSettings, returnDeadline } from "@/lib/returns";
 
@@ -73,6 +74,7 @@ export default async function MyOrdersPage() {
 
               <div className="space-y-4 p-5">
                 <OrderProgress status={order.status} />
+                <OrderTracking order={order} compact />
 
                 <ul className="divide-y divide-zinc-100">
                   {order.order_items.map((item) => (

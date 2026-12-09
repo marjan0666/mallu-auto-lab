@@ -32,7 +32,10 @@ export async function GET(request: Request) {
 
   const { data: orders } = await query;
 
-  const csv = toCsv((orders ?? []) as unknown as Record<string, unknown>[], columns);
+  const csv = toCsv(
+    (orders ?? []) as unknown as Record<string, unknown>[],
+    columns,
+  );
 
   return new NextResponse(csv, {
     headers: {

@@ -85,6 +85,10 @@ export interface Order {
   discount_amount: number;
   notes: string | null;
   delivered_at?: string | null;
+  expected_delivery_date?: string | null;
+  courier_name?: string | null;
+  tracking_id?: string | null;
+  tracking_url?: string | null;
   created_at: string;
   updated_at: string;
   items?: OrderItem[];

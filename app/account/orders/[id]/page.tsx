@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getCustomerOrder } from "@/lib/customer-orders";
 import { formatPrice } from "@/lib/format";
 import { OrderProgress, OrderStatusBadge } from "@/components/OrderStatus";
+import { OrderTracking } from "@/components/OrderTracking";
 import { ReturnRequestButton } from "@/components/ReturnRequestButton";
 import { getOrderReturnInfo } from "@/lib/customer-returns";
 import { RETURN_STATUS_BADGE, RETURN_STATUS_LABELS } from "@/lib/returns";
@@ -58,6 +59,10 @@ export default async function MyOrderDetailPage({
 
       <div className="mt-6">
         <OrderProgress status={order.status} />
+      </div>
+
+      <div className="mt-4">
+        <OrderTracking order={order} />
       </div>
 
       {order.status === "delivered" && returnInfo.deadline && (
