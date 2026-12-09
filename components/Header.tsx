@@ -37,7 +37,11 @@ export function Header() {
           </Link>
         </nav>
 
-        <form action="/shop" method="get" className="hidden max-w-[200px] flex-1 md:block">
+        <form
+          action="/shop"
+          method="get"
+          className="hidden max-w-[200px] flex-1 md:block"
+        >
           <input
             type="search"
             name="q"
@@ -47,14 +51,26 @@ export function Header() {
         </form>
 
         <div className="flex items-center gap-4">
+          {isSignedIn && (
+            <Link
+              href="/account/orders"
+              className="hidden text-sm font-medium text-zinc-700 hover:text-brand-600 sm:inline"
+            >
+              My Orders
+            </Link>
+          )}
           <Link
             href={isSignedIn ? "/account" : "/login"}
             className="text-sm font-medium text-zinc-700 hover:text-brand-600"
           >
             {isSignedIn ? "Account" : "Sign in"}
           </Link>
-          <Link href="/cart" className="relative text-sm font-medium">
+          <Link
+            href="/cart"
+            className="relative flex items-center gap-1 text-sm font-medium text-zinc-700 hover:text-brand-600"
+          >
             <span aria-hidden>🛒</span>
+            <span className="hidden sm:inline">Cart</span>
             {hydrated && count > 0 && (
               <span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-brand-600 text-[10px] text-white">
                 {count}
@@ -68,9 +84,15 @@ export function Header() {
         <Link href="/">Home</Link>
         <Link href="/shop">Shop</Link>
         <Link href="/about">About</Link>
+        {isSignedIn && <Link href="/account/orders">My Orders</Link>}
+        <Link href="/cart">Cart</Link>
       </nav>
 
-      <form action="/shop" method="get" className="border-t border-zinc-100 px-4 py-2 md:hidden">
+      <form
+        action="/shop"
+        method="get"
+        className="border-t border-zinc-100 px-4 py-2 md:hidden"
+      >
         <input
           type="search"
           name="q"
