@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRazorpayClient } from "@/lib/razorpay";
 import { validateDiscountCode } from "@/lib/discount";
+import { isCodEnabled } from "@/lib/settings";
 import { sendOrderConfirmationEmail, sendAdminOrderNotificationEmail } from "@/lib/resend";
 import type { CartLine, Order, OrderItem } from "@/lib/types";
 
@@ -49,6 +50,13 @@ export async function POST(request: Request) {
   const isCod = paymentMethod === "cod";
 
   const admin = createAdminClient();
+
+  if (isCod && !(await isCodEnabled(admin))) {
+    return NextResponse.json(
+      { error: "Cash on Delivery is currently unavailable. Please pay online." },
+      { status: 400 }
+    );
+  }
 
   // Re-check live prices/stock server-side rather than trusting the client cart.
   const productIds = [...new Set(lines.map((l) => l.productId))];

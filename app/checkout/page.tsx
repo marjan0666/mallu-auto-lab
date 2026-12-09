@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useCartStore } from "@/lib/cart-store";
 import { formatPrice } from "@/lib/format";
 import { RazorpayButton } from "@/components/RazorpayButton";
+import { createClient } from "@/lib/supabase/client";
+import { isCodEnabled } from "@/lib/settings";
 import type { PaymentMethod, ShippingAddress } from "@/lib/types";
 
 const emptyAddress: ShippingAddress = {
@@ -33,7 +35,16 @@ export default function CheckoutPage() {
     message: string;
   } | null>(null);
 
+  const [codEnabled, setCodEnabled] = useState(false);
+
   useEffect(() => setHydrated(true), []);
+
+  useEffect(() => {
+    isCodEnabled(createClient()).then((enabled) => {
+      setCodEnabled(enabled);
+      if (!enabled) setPaymentMethod("razorpay");
+    });
+  }, []);
 
   async function handleApplyDiscount() {
     setApplying(true);
@@ -235,7 +246,9 @@ export default function CheckoutPage() {
                 { value: "razorpay", label: "Pay online", hint: "UPI, cards, net banking (Razorpay)" },
                 { value: "cod", label: "Cash on Delivery", hint: "Pay in cash when your order arrives" },
               ] as const
-            ).map((opt) => (
+            )
+              .filter((opt) => opt.value !== "cod" || codEnabled)
+              .map((opt) => (
               <label
                 key={opt.value}
                 className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm ${

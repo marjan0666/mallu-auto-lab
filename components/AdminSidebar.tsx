@@ -11,6 +11,7 @@ const links = [
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/discounts", label: "Discount codes" },
   { href: "/admin/content", label: "Homepage content" },
+  { href: "/admin/settings", label: "Payment settings" },
 ];
 
 export function AdminSidebar() {
