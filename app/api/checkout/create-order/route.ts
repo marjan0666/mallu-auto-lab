@@ -4,8 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRazorpayClient } from "@/lib/razorpay";
 import { validateDiscountCode } from "@/lib/discount";
-import { isCodEnabled } from "@/lib/settings";
-import { sendOrderConfirmationEmail, sendAdminOrderNotificationEmail } from "@/lib/resend";
+import { getCodBlockedProducts, isCodEnabled } from "@/lib/settings";
+import {
+  sendOrderConfirmationEmail,
+  sendAdminOrderNotificationEmail,
+} from "@/lib/resend";
 import type { CartLine, Order, OrderItem } from "@/lib/types";
 
 const lineSchema = z.object({
@@ -45,28 +48,51 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const { lines, contactEmail, contactPhone, shippingAddress, discountCode, paymentMethod } =
-    parsed.data;
+  const {
+    lines,
+    contactEmail,
+    contactPhone,
+    shippingAddress,
+    discountCode,
+    paymentMethod,
+  } = parsed.data;
   const isCod = paymentMethod === "cod";
 
   const admin = createAdminClient();
 
   if (isCod && !(await isCodEnabled(admin))) {
     return NextResponse.json(
-      { error: "Cash on Delivery is currently unavailable. Please pay online." },
-      { status: 400 }
+      {
+        error: "Cash on Delivery is currently unavailable. Please pay online.",
+      },
+      { status: 400 },
     );
   }
 
   // Re-check live prices/stock server-side rather than trusting the client cart.
   const productIds = [...new Set(lines.map((l) => l.productId))];
+
+  if (isCod) {
+    const blocked = await getCodBlockedProducts(admin, productIds);
+    if (blocked.length > 0) {
+      return NextResponse.json(
+        {
+          error: `Cash on Delivery isn't available for: ${blocked.join(", ")}. Please pay online.`,
+        },
+        { status: 400 },
+      );
+    }
+  }
   const { data: products, error: productsError } = await admin
     .from("products")
     .select("id, price, stock, title, is_active")
     .in("id", productIds);
 
   if (productsError || !products) {
-    return NextResponse.json({ error: "Could not load products" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Could not load products" },
+      { status: 500 },
+    );
   }
 
   const variantIds = lines
@@ -77,7 +103,15 @@ export async function POST(request: Request) {
         .from("product_variants")
         .select("id, price_override, stock, is_available, name")
         .in("id", variantIds)
-    : { data: [] as { id: string; price_override: number | null; stock: number; is_available: boolean; name: string }[] };
+    : {
+        data: [] as {
+          id: string;
+          price_override: number | null;
+          stock: number;
+          is_available: boolean;
+          name: string;
+        }[],
+      };
 
   let subtotal = 0;
   const orderItems: {
@@ -95,7 +129,7 @@ export async function POST(request: Request) {
     if (!product || !product.is_active) {
       return NextResponse.json(
         { error: `Product unavailable: ${line.title}` },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -109,14 +143,14 @@ export async function POST(request: Request) {
     if (variant && !variant.is_available) {
       return NextResponse.json(
         { error: `Option unavailable: ${line.title}` },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (line.quantity > availableStock) {
       return NextResponse.json(
         { error: `Insufficient stock for ${line.title}` },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -170,7 +204,10 @@ export async function POST(request: Request) {
     .single();
 
   if (orderError || !order) {
-    return NextResponse.json({ error: "Could not create order" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Could not create order" },
+      { status: 500 },
+    );
   }
 
   const { data: insertedItems } = await admin
@@ -196,8 +233,14 @@ export async function POST(request: Request) {
     }
 
     try {
-      await sendOrderConfirmationEmail(order as Order, (insertedItems ?? []) as OrderItem[]);
-      await sendAdminOrderNotificationEmail(order as Order, (insertedItems ?? []) as OrderItem[]);
+      await sendOrderConfirmationEmail(
+        order as Order,
+        (insertedItems ?? []) as OrderItem[],
+      );
+      await sendAdminOrderNotificationEmail(
+        order as Order,
+        (insertedItems ?? []) as OrderItem[],
+      );
     } catch (err) {
       console.error("Failed to send order emails", err);
     }

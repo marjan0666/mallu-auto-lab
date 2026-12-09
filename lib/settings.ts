@@ -12,3 +12,21 @@ export async function isCodEnabled(supabase: SupabaseClient): Promise<boolean> {
     .maybeSingle();
   return data?.value !== false;
 }
+
+// Titles of the given products whose own COD switch is off.
+// On a query error (e.g. migration 0009 not yet run) it returns [] so
+// checkout keeps working with only the store-wide switch.
+export async function getCodBlockedProducts(
+  supabase: SupabaseClient,
+  productIds: string[],
+): Promise<string[]> {
+  if (productIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from("products")
+    .select("title, cod_enabled")
+    .in("id", productIds);
+  if (error || !data) return [];
+  return data
+    .filter((p) => p.cod_enabled === false)
+    .map((p) => p.title as string);
+}

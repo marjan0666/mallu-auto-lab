@@ -6,7 +6,7 @@ import { useCartStore } from "@/lib/cart-store";
 import { formatPrice } from "@/lib/format";
 import { RazorpayButton } from "@/components/RazorpayButton";
 import { createClient } from "@/lib/supabase/client";
-import { isCodEnabled } from "@/lib/settings";
+import { getCodBlockedProducts, isCodEnabled } from "@/lib/settings";
 import type { PaymentMethod, ShippingAddress } from "@/lib/types";
 
 const emptyAddress: ShippingAddress = {
@@ -36,8 +36,20 @@ export default function CheckoutPage() {
   } | null>(null);
 
   const [codEnabled, setCodEnabled] = useState(false);
+  const [codBlocked, setCodBlocked] = useState<string[]>([]);
+  const cartProductIds = [...new Set(lines.map((l) => l.productId))]
+    .sort()
+    .join(",");
 
   useEffect(() => setHydrated(true), []);
+
+  useEffect(() => {
+    const ids = cartProductIds ? cartProductIds.split(",") : [];
+    getCodBlockedProducts(createClient(), ids).then((blocked) => {
+      setCodBlocked(blocked);
+      if (blocked.length > 0) setPaymentMethod("razorpay");
+    });
+  }, [cartProductIds]);
 
   useEffect(() => {
     isCodEnabled(createClient()).then((enabled) => {
@@ -61,7 +73,11 @@ export default function CheckoutPage() {
         setAppliedDiscount(null);
         return;
       }
-      setAppliedDiscount({ code: data.code, amount: data.amount, message: data.message });
+      setAppliedDiscount({
+        code: data.code,
+        amount: data.amount,
+        message: data.message,
+      });
     } catch {
       setDiscountError("Could not check that code. Please try again.");
     } finally {
@@ -115,7 +131,9 @@ export default function CheckoutPage() {
               <input
                 className="input"
                 value={address.full_name}
-                onChange={(e) => setAddress({ ...address, full_name: e.target.value })}
+                onChange={(e) =>
+                  setAddress({ ...address, full_name: e.target.value })
+                }
               />
             </div>
             <div>
@@ -123,7 +141,9 @@ export default function CheckoutPage() {
               <input
                 className="input"
                 value={address.phone}
-                onChange={(e) => setAddress({ ...address, phone: e.target.value })}
+                onChange={(e) =>
+                  setAddress({ ...address, phone: e.target.value })
+                }
               />
             </div>
           </div>
@@ -133,7 +153,9 @@ export default function CheckoutPage() {
             <input
               className="input"
               value={address.line1}
-              onChange={(e) => setAddress({ ...address, line1: e.target.value })}
+              onChange={(e) =>
+                setAddress({ ...address, line1: e.target.value })
+              }
             />
           </div>
           <div>
@@ -141,7 +163,9 @@ export default function CheckoutPage() {
             <input
               className="input"
               value={address.line2}
-              onChange={(e) => setAddress({ ...address, line2: e.target.value })}
+              onChange={(e) =>
+                setAddress({ ...address, line2: e.target.value })
+              }
             />
           </div>
 
@@ -151,7 +175,9 @@ export default function CheckoutPage() {
               <input
                 className="input"
                 value={address.city}
-                onChange={(e) => setAddress({ ...address, city: e.target.value })}
+                onChange={(e) =>
+                  setAddress({ ...address, city: e.target.value })
+                }
               />
             </div>
             <div>
@@ -159,7 +185,9 @@ export default function CheckoutPage() {
               <input
                 className="input"
                 value={address.state}
-                onChange={(e) => setAddress({ ...address, state: e.target.value })}
+                onChange={(e) =>
+                  setAddress({ ...address, state: e.target.value })
+                }
               />
             </div>
             <div>
@@ -167,7 +195,9 @@ export default function CheckoutPage() {
               <input
                 className="input"
                 value={address.postal_code}
-                onChange={(e) => setAddress({ ...address, postal_code: e.target.value })}
+                onChange={(e) =>
+                  setAddress({ ...address, postal_code: e.target.value })
+                }
               />
             </div>
           </div>
@@ -181,7 +211,8 @@ export default function CheckoutPage() {
             >
               <span>
                 {line.title}
-                {line.variantName ? ` (${line.variantName})` : ""} × {line.quantity}
+                {line.variantName ? ` (${line.variantName})` : ""} ×{" "}
+                {line.quantity}
               </span>
               <span>{formatPrice(line.price * line.quantity)}</span>
             </div>
@@ -218,9 +249,13 @@ export default function CheckoutPage() {
                 </button>
               )}
             </div>
-            {discountError && <p className="mt-1 text-xs text-red-600">{discountError}</p>}
+            {discountError && (
+              <p className="mt-1 text-xs text-red-600">{discountError}</p>
+            )}
             {appliedDiscount && (
-              <p className="mt-1 text-xs text-green-600">{appliedDiscount.message}</p>
+              <p className="mt-1 text-xs text-green-600">
+                {appliedDiscount.message}
+              </p>
             )}
           </div>
 
@@ -236,39 +271,69 @@ export default function CheckoutPage() {
           )}
           <div className="flex justify-between border-t border-zinc-200 pt-4 text-base font-semibold">
             <span>Total</span>
-            <span>{formatPrice(Math.max(subtotal() - (appliedDiscount?.amount ?? 0), 0))}</span>
+            <span>
+              {formatPrice(
+                Math.max(subtotal() - (appliedDiscount?.amount ?? 0), 0),
+              )}
+            </span>
           </div>
 
           <fieldset className="space-y-2 border-t border-zinc-200 pt-4">
-            <legend className="mb-2 text-sm font-semibold text-zinc-900">Payment method</legend>
+            <legend className="mb-2 text-sm font-semibold text-zinc-900">
+              Payment method
+            </legend>
             {(
               [
-                { value: "razorpay", label: "Pay online", hint: "UPI, cards, net banking (Razorpay)" },
-                { value: "cod", label: "Cash on Delivery", hint: "Pay in cash when your order arrives" },
+                {
+                  value: "razorpay",
+                  label: "Pay online",
+                  hint: "UPI, cards, net banking (Razorpay)",
+                },
+                {
+                  value: "cod",
+                  label: "Cash on Delivery",
+                  hint: "Pay in cash when your order arrives",
+                },
               ] as const
             )
-              .filter((opt) => opt.value !== "cod" || codEnabled)
+              .filter(
+                (opt) =>
+                  opt.value !== "cod" ||
+                  (codEnabled && codBlocked.length === 0),
+              )
               .map((opt) => (
-              <label
-                key={opt.value}
-                className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm ${
-                  paymentMethod === opt.value ? "border-zinc-900" : "border-zinc-200"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value={opt.value}
-                  checked={paymentMethod === opt.value}
-                  onChange={() => setPaymentMethod(opt.value)}
-                  className="mt-0.5"
-                />
-                <span>
-                  <span className="block font-medium text-zinc-900">{opt.label}</span>
-                  <span className="block text-xs text-zinc-500">{opt.hint}</span>
-                </span>
-              </label>
-            ))}
+                <label
+                  key={opt.value}
+                  className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm ${
+                    paymentMethod === opt.value
+                      ? "border-zinc-900"
+                      : "border-zinc-200"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value={opt.value}
+                    checked={paymentMethod === opt.value}
+                    onChange={() => setPaymentMethod(opt.value)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <span className="block font-medium text-zinc-900">
+                      {opt.label}
+                    </span>
+                    <span className="block text-xs text-zinc-500">
+                      {opt.hint}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            {codEnabled && codBlocked.length > 0 && (
+              <p className="text-xs text-zinc-500">
+                Cash on Delivery isn&apos;t available for:{" "}
+                {codBlocked.join(", ")}.
+              </p>
+            )}
           </fieldset>
 
           <RazorpayButton
