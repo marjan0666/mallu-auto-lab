@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Hero } from "@/components/Hero";
 import { CollectionCard } from "@/components/CollectionCard";
 import { ProductGrid } from "@/components/ProductGrid";
+import { GoogleReviews } from "@/components/GoogleReviews";
 import type { Collection, HeroContent, Product } from "@/lib/types";
 
 export const revalidate = 60;
@@ -9,22 +10,25 @@ export const revalidate = 60;
 async function getHomeData() {
   const supabase = createClient();
 
-  const [{ data: heroRow }, { data: featuredSlugsRow }, { data: featuredProducts }] =
-    await Promise.all([
-      supabase.from("site_content").select("value").eq("key", "hero").single(),
-      supabase
-        .from("site_content")
-        .select("value")
-        .eq("key", "featured_collection_slugs")
-        .single(),
-      supabase
-        .from("products")
-        .select("*")
-        .eq("is_active", true)
-        .eq("is_featured", true)
-        .order("created_at", { ascending: false })
-        .limit(8),
-    ]);
+  const [
+    { data: heroRow },
+    { data: featuredSlugsRow },
+    { data: featuredProducts },
+  ] = await Promise.all([
+    supabase.from("site_content").select("value").eq("key", "hero").single(),
+    supabase
+      .from("site_content")
+      .select("value")
+      .eq("key", "featured_collection_slugs")
+      .single(),
+    supabase
+      .from("products")
+      .select("*")
+      .eq("is_active", true)
+      .eq("is_featured", true)
+      .order("created_at", { ascending: false })
+      .limit(8),
+  ]);
 
   const featuredSlugs = (featuredSlugsRow?.value as string[]) ?? [];
 
@@ -70,6 +74,8 @@ export default async function HomePage() {
           <ProductGrid products={featuredProducts} />
         </div>
       </section>
+
+      <GoogleReviews />
     </div>
   );
 }
