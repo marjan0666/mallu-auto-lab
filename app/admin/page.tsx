@@ -17,6 +17,28 @@ interface TopProductRow {
   revenue: number;
 }
 
+interface VisitorSummaryRow {
+  visitors_today: number;
+  views_today: number;
+  visitors_7d: number;
+  visitors_30d: number;
+  views_30d: number;
+  visitors_all_time: number;
+  views_all_time: number;
+}
+
+interface DailyVisitorsRow {
+  day: string;
+  visitors: number;
+  views: number;
+}
+
+interface TopPageRow {
+  path: string;
+  views: number;
+  visitors: number;
+}
+
 interface StatusCountRow {
   status: string;
   count: number;
@@ -34,6 +56,9 @@ export default async function AdminDashboardPage() {
     { data: topProducts },
     { data: statusCounts },
     { data: lowStockProducts },
+    { data: visitorSummary },
+    { data: dailyVisitors },
+    { data: topPages },
   ] = await Promise.all([
     supabase.from("products").select("*", { count: "exact", head: true }),
     supabase.from("orders").select("*", { count: "exact", head: true }),
@@ -48,7 +73,20 @@ export default async function AdminDashboardPage() {
       .lte("stock", LOW_STOCK_THRESHOLD)
       .order("stock", { ascending: true })
       .limit(20),
+    admin.rpc("get_visitor_summary"),
+    admin.rpc("get_daily_visitors", { days: 30 }),
+    admin.rpc("get_top_pages", { days: 30, limit_count: 10 }),
   ]);
+
+  const visitors = ((visitorSummary ?? []) as VisitorSummaryRow[])[0];
+  const visitorRows = (dailyVisitors ?? []) as DailyVisitorsRow[];
+  const maxVisitors = Math.max(...visitorRows.map((r) => Number(r.visitors)), 1);
+  const visitorCards = [
+    { label: "Visitors today", value: visitors?.visitors_today, sub: `${visitors?.views_today ?? 0} page views` },
+    { label: "Visitors (7 days)", value: visitors?.visitors_7d },
+    { label: "Visitors (30 days)", value: visitors?.visitors_30d, sub: `${visitors?.views_30d ?? 0} page views` },
+    { label: "All-time visitors", value: visitors?.visitors_all_time, sub: `${visitors?.views_all_time ?? 0} page views` },
+  ];
 
   const revenueRows = (dailyRevenue ?? []) as DailyRevenueRow[];
   const totalRevenue30d = revenueRows.reduce((sum, r) => sum + Number(r.revenue), 0);
@@ -71,6 +109,51 @@ export default async function AdminDashboardPage() {
           <p className="text-sm text-zinc-500">Revenue (last 30 days)</p>
           <p className="mt-1 text-2xl font-bold">{formatPrice(totalRevenue30d)}</p>
         </div>
+      </div>
+
+      <h2 className="mt-10 text-lg font-semibold text-zinc-900">Website visitors</h2>
+      <p className="mt-1 text-sm text-zinc-500">
+        Unique people who opened the store (counted once per browser). Admin pages are not counted.
+      </p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {visitorCards.map((card) => (
+          <div key={card.label} className="rounded-lg border border-zinc-200 p-5">
+            <p className="text-sm text-zinc-500">{card.label}</p>
+            <p className="mt-1 text-2xl font-bold">{Number(card.value ?? 0).toLocaleString("en-IN")}</p>
+            {card.sub && <p className="mt-1 text-xs text-zinc-500">{card.sub}</p>}
+          </div>
+        ))}
+      </div>
+
+      <h3 className="mt-6 text-sm font-semibold text-zinc-900">Visitors per day, last 30 days</h3>
+      {visitorRows.every((r) => Number(r.visitors) === 0) ? (
+        <p className="mt-3 text-sm text-zinc-500">No visits recorded yet.</p>
+      ) : (
+        <div className="mt-3 flex h-32 items-end gap-1 rounded-lg border border-zinc-200 p-4">
+          {visitorRows.map((row) => (
+            <div
+              key={row.day}
+              className="flex-1 rounded-t bg-brand-500"
+              style={{ height: `${Math.max((Number(row.visitors) / maxVisitors) * 100, 2)}%` }}
+              title={`${new Date(row.day).toLocaleDateString("en-IN", { month: "short", day: "numeric" })}: ${row.visitors} visitors, ${row.views} page views`}
+            />
+          ))}
+        </div>
+      )}
+
+      <h3 className="mt-6 text-sm font-semibold text-zinc-900">Most viewed pages, last 30 days</h3>
+      <div className="mt-3 divide-y divide-zinc-200 rounded-lg border border-zinc-200">
+        {((topPages ?? []) as TopPageRow[]).map((page) => (
+          <div key={page.path} className="flex items-center justify-between gap-4 p-3 text-sm">
+            <span className="truncate">{page.path === "/" ? "Home" : page.path}</span>
+            <span className="shrink-0 text-zinc-500">
+              {page.views} views · {page.visitors} visitors
+            </span>
+          </div>
+        ))}
+        {(!topPages || topPages.length === 0) && (
+          <p className="p-3 text-sm text-zinc-500">No visits recorded yet.</p>
+        )}
       </div>
 
       <h2 className="mt-10 text-lg font-semibold text-zinc-900">Revenue, last 30 days</h2>
