@@ -1,60 +1,10 @@
-
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { trackMetaPageView } from "@/lib/meta-pixel";
 
 const VISITOR_KEY = "mal_visitor_id";
-const PIXEL_ID = "29484151224589199";
-
-type MetaPixelFunction = {
-  (...args: (string | number)[]): void;
-  callMethod?: (...args: (string | number)[]) => void;
-  queue: (string | number)[][];
-  push: (...args: (string | number)[]) => void;
-  loaded: boolean;
-  version: string;
-};
-
-declare global {
-  interface Window {
-    fbq?: MetaPixelFunction;
-    _fbq?: MetaPixelFunction;
-    __malluMetaPixelInitialized?: boolean;
-  }
-}
-
-function initMetaPixel() {
-  if (!window.fbq) {
-    const fbq = function (...args: (string | number)[]) {
-      if (fbq.callMethod) {
-        fbq.callMethod(...args);
-      } else {
-        fbq.queue.push(args);
-      }
-    } as MetaPixelFunction;
-
-    fbq.queue = [];
-    fbq.loaded = true;
-    fbq.version = "2.0";
-    fbq.push = fbq;
-
-    window.fbq = fbq;
-    window._fbq = fbq;
-
-    const script = document.createElement("script");
-    script.async = true;
-    script.src =
-      "https://connect.facebook.net/en_US/fbevents.js";
-
-    document.head.appendChild(script);
-  }
-
-  if (!window.__malluMetaPixelInitialized) {
-    window.fbq?.("init", PIXEL_ID);
-    window.__malluMetaPixelInitialized = true;
-  }
-}
 
 function getVisitorId(): string {
   try {
@@ -92,19 +42,11 @@ function send(body: Record<string, unknown>) {
 
 export function PageViewTracker() {
   const pathname = usePathname();
-  const lastPixelPath = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!pathname || pathname.startsWith("/admin")) return;
-
-    // Initialize Meta Pixel
-    initMetaPixel();
-
-    // Track one PageView per storefront navigation
-    if (lastPixelPath.current !== pathname) {
-      window.fbq?.("track", "PageView");
-      lastPixelPath.current = pathname;
-    }
+    if (!pathname) return;
+    trackMetaPageView(pathname);
+    if (pathname.startsWith("/admin")) return;
 
     // Existing visitor tracking
     const visitorId = getVisitorId();

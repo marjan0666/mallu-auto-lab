@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyPaymentSignature } from "@/lib/razorpay";
+import { orderPurchase } from "@/lib/meta-pixel-data";
 import { sendOrderConfirmationEmail, sendAdminOrderNotificationEmail } from "@/lib/resend";
 import type { Order, OrderItem } from "@/lib/types";
 
@@ -46,17 +47,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
 
-  // Already processed (e.g. webhook beat us to it) — avoid double stock decrement/emails.
-  if (order.status === "paid") {
-    return NextResponse.json({ ok: true, orderId: order.id });
-  }
-
   const { data: items } = await admin
     .from("order_items")
     .select("*")
     .eq("order_id", order.id);
 
-  await admin
+  // Already processed (e.g. webhook beat us to it) — avoid double stock decrement/emails.
+  if (order.status === "paid") {
+    return NextResponse.json({ ok: true, orderId: order.id, purchase: orderPurchase(order, items) });
+  }
+
+  const { error: paymentUpdateError } = await admin
     .from("orders")
     .update({
       status: "paid",
@@ -87,5 +88,9 @@ export async function POST(request: Request) {
     console.error("Failed to send order emails", err);
   }
 
-  return NextResponse.json({ ok: true, orderId: order.id });
+  return NextResponse.json({
+    ok: true,
+    orderId: order.id,
+    purchase: paymentUpdateError ? null : orderPurchase(order, items),
+  });
 }

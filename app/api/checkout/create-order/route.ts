@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRazorpayClient } from "@/lib/razorpay";
+import { orderPurchase } from "@/lib/meta-pixel-data";
 import { validateDiscountCode } from "@/lib/discount";
 import { getCodBlockedProducts, isCodEnabled } from "@/lib/settings";
 import {
@@ -245,7 +246,11 @@ export async function POST(request: Request) {
       console.error("Failed to send order emails", err);
     }
 
-    return NextResponse.json({ orderId: order.id, paymentMethod: "cod" });
+    return NextResponse.json({
+      orderId: order.id,
+      paymentMethod: "cod",
+      purchase: orderPurchase(order, insertedItems),
+    });
   }
 
   const razorpay = getRazorpayClient();

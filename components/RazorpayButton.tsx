@@ -4,6 +4,7 @@ import Script from "next/script";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/lib/cart-store";
+import { trackPurchase } from "@/lib/meta-pixel";
 import type { PaymentMethod, ShippingAddress } from "@/lib/types";
 
 declare global {
@@ -61,6 +62,7 @@ export function RazorpayButton({
       }
 
       if (paymentMethod === "cod") {
+        trackPurchase(data.purchase);
         clear();
         router.push(`/checkout/success?order=${data.orderId}&cod=1`);
         return;
@@ -93,6 +95,8 @@ export function RazorpayButton({
           });
 
           if (verifyRes.ok) {
+            const verified = await verifyRes.json().catch(() => null);
+            trackPurchase(verified?.purchase);
             clear();
             router.push(`/checkout/success?order=${data.orderId}`);
           } else {
