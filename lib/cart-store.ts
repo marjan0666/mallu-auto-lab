@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CartLine } from "@/lib/types";
+import { pixelItems, trackMetaEvent } from "@/lib/meta-pixel";
 
 interface CartState {
   lines: CartLine[];
@@ -22,7 +23,8 @@ export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       lines: [],
-      addLine: (line) =>
+      addLine: (line) => {
+        const before = get().lines.find((l) => sameLine(l, line.productId, line.variantId))?.quantity ?? 0;
         set((state) => {
           const existing = state.lines.find((l) =>
             sameLine(l, line.productId, line.variantId)
@@ -40,15 +42,25 @@ export const useCartStore = create<CartState>()(
             };
           }
           return { lines: [...state.lines, line] };
-        }),
-      updateQuantity: (productId, variantId, quantity) =>
+        });
+        const added = (get().lines.find((l) => sameLine(l, line.productId, line.variantId))?.quantity ?? 0) - before;
+        if (added > 0) trackMetaEvent("AddToCart", pixelItems([
+          { id: line.productId, quantity: added, item_price: line.price },
+        ]));
+      },
+      updateQuantity: (productId, variantId, quantity) => {
+        const existing = get().lines.find((l) => sameLine(l, productId, variantId));
         set((state) => ({
           lines: state.lines
             .map((l) =>
               sameLine(l, productId, variantId) ? { ...l, quantity } : l
             )
             .filter((l) => l.quantity > 0),
-        })),
+        }));
+        if (existing && quantity > existing.quantity) trackMetaEvent("AddToCart", pixelItems([
+          { id: productId, quantity: quantity - existing.quantity, item_price: existing.price },
+        ]));
+      },
       removeLine: (productId, variantId) =>
         set((state) => ({
           lines: state.lines.filter((l) => !sameLine(l, productId, variantId)),

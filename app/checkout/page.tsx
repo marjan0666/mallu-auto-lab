@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useCartStore } from "@/lib/cart-store";
+import { pixelItems, trackMetaEvent } from "@/lib/meta-pixel";
 import { formatPrice } from "@/lib/format";
 import { RazorpayButton } from "@/components/RazorpayButton";
 import { createClient } from "@/lib/supabase/client";
@@ -42,6 +43,18 @@ export default function CheckoutPage() {
     .join(",");
 
   useEffect(() => setHydrated(true), []);
+  const checkoutTracked = useRef(false);
+
+  useEffect(() => {
+    if (!hydrated || !lines.length || checkoutTracked.current) return;
+    checkoutTracked.current = trackMetaEvent("InitiateCheckout", pixelItems(
+      lines.map((line) => ({
+        id: line.productId,
+        quantity: line.quantity,
+        item_price: line.price,
+      })),
+    ));
+  }, [hydrated, lines]);
 
   useEffect(() => {
     const ids = cartProductIds ? cartProductIds.split(",") : [];

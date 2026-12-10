@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/lib/cart-store";
+import { pixelItems, trackMetaEvent } from "@/lib/meta-pixel";
 import { LOW_STOCK_THRESHOLD } from "@/lib/constants";
 import type { Product, ProductVariant } from "@/lib/types";
 
@@ -26,6 +27,14 @@ export function AddToCartButton({
   const stock = selectedVariant ? selectedVariant.stock : product.stock;
   const outOfStock = stock <= 0 || (selectedVariant && !selectedVariant.is_available);
   const lowStock = !outOfStock && stock <= LOW_STOCK_THRESHOLD;
+
+  const viewedProduct = useRef<string | null>(null);
+  useEffect(() => {
+    if (viewedProduct.current === product.id) return;
+    if (trackMetaEvent("ViewContent", pixelItems([
+      { id: product.id, quantity: 1, item_price: product.price },
+    ]))) viewedProduct.current = product.id;
+  }, [product.id, product.price]);
 
   function handleAdd() {
     addLine({
