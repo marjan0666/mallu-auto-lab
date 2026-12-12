@@ -1,13 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
 import { isCodEnabled } from "@/lib/settings";
 import { getReturnSettings } from "@/lib/returns";
-import { saveCodEnabled, saveReturnSettings } from "./actions";
+import { DELIVERY_PIN_KEY } from "@/lib/delivery-pins";
+import { saveCodEnabled, saveReturnSettings, saveDeliveryPins } from "./actions";
 
 export default async function AdminSettingsPage() {
   const supabase = createClient();
-  const [codEnabled, returns] = await Promise.all([
+  const [codEnabled, returns, pinRow] = await Promise.all([
     isCodEnabled(supabase),
     getReturnSettings(supabase),
+    supabase.from("site_content").select("value").eq("key", DELIVERY_PIN_KEY).maybeSingle(),
   ]);
 
   return (
@@ -116,6 +118,13 @@ export default async function AdminSettingsPage() {
         <button type="submit" className="btn-primary">
           Save
         </button>
+      </form>
+      <form action={saveDeliveryPins} className="space-y-4 rounded-lg border border-zinc-200 p-6">
+        <h2 className="text-lg font-semibold">Confirmed delivery PIN codes</h2>
+        <p className="text-sm text-zinc-500">Only enter PINs confirmed by your courier or supplier. Unlisted PINs ask customers to confirm via WhatsApp; they are not automatically blocked at checkout.</p>
+        <label htmlFor="delivery-pins" className="label">One 6-digit PIN per line (or comma-separated)</label>
+        <textarea id="delivery-pins" name="delivery_pins" rows={6} className="input" defaultValue={Array.isArray(pinRow.data?.value) ? pinRow.data.value.join("\n") : ""} />
+        <button type="submit" className="btn-primary">Save delivery PINs</button>
       </form>
     </div>
   );

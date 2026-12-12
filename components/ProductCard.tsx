@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
+import { WishlistButton } from "@/components/WishlistButton";
 import { LOW_STOCK_THRESHOLD } from "@/lib/constants";
 
 export function ProductCard({ product }: { product: Product }) {
@@ -11,6 +12,8 @@ export function ProductCard({ product }: { product: Product }) {
   const lowStock = product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD;
 
   return (
+    <div className="relative">
+    <WishlistButton slug={product.slug} compact />
     <Link
       href={`/products/${product.slug}`}
       className="group block overflow-hidden rounded-lg border border-zinc-200 transition hover:shadow-md"
@@ -21,7 +24,7 @@ export function ProductCard({ product }: { product: Product }) {
             src={image}
             alt={product.title}
             fill
-            sizes="(min-width: 1024px) 25vw, 50vw"
+            sizes="(min-width: 1280px) 300px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
             className="object-cover transition duration-300 group-hover:scale-105"
           />
         ) : (
@@ -56,5 +59,6 @@ export function ProductCard({ product }: { product: Product }) {
         )}
       </div>
     </Link>
+    </div>
   );
 }

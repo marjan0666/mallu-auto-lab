@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { WishlistButton } from "@/components/WishlistButton";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/lib/cart-store";
 import { pixelItems, trackMetaEvent } from "@/lib/meta-pixel";
@@ -142,7 +143,12 @@ export function AddToCartButton({
       </div>
       <div className="flex flex-wrap gap-3 text-sm">
         {supportNumber && <a href={`https://wa.me/${supportNumber}?text=${encodeURIComponent(enquiry)}`} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-lg border border-green-200 px-3 py-3 text-center font-semibold text-green-800 hover:bg-green-50">Ask on WhatsApp</a>}
+        <WishlistButton slug={product.slug} />
         <button type="button" onClick={shareProduct} className="rounded-lg border border-zinc-200 px-4 py-3 font-medium text-zinc-700 hover:bg-zinc-50">{shared ? "Link copied" : "Share product"}</button>
+      </div>
+      <div data-mobile-buy className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-zinc-200 bg-white px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] sm:hidden" style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
+        <div className="min-w-0 flex-1"><p className="font-bold text-zinc-900">{formatPrice(price)}</p><p className="truncate text-xs text-zinc-500">{selectedVariant ? selectedVariant.name + " · " : ""}Qty {quantity}</p></div>
+        <button type="button" disabled={!!outOfStock} onClick={() => { handleAdd(); router.push("/cart"); }} className="btn-primary min-w-[45%]">{outOfStock ? "Out of stock" : "Buy now"}</button>
       </div>
     </div>
   );

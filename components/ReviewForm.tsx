@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 
-export function ReviewForm({ productId }: { productId: string }) {
+export function ReviewForm({ productId, verifiedEnabled = false }: { productId: string; verifiedEnabled?: boolean }) {
   const [name, setName] = useState("");
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState("");
   const [website, setWebsite] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [photo, setPhoto] = useState<File | null>(null);
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">(
     "idle",
   );
@@ -22,11 +24,10 @@ export function ReviewForm({ productId }: { productId: string }) {
     setStatus("sending");
     setError(null);
     try {
-      const res = await fetch("/api/reviews", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId, name, rating, comment, website }),
-      });
+      const form = new FormData();
+      form.set("productId", productId); form.set("name", name); form.set("rating", String(rating)); form.set("comment", comment); form.set("website", website); form.set("verified", String(verified));
+      if (photo && verified) form.set("photo", photo);
+      const res = await fetch("/api/reviews", { method: "POST", body: form });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Could not save your review.");
       setStatus("done");
@@ -105,6 +106,11 @@ export function ReviewForm({ productId }: { productId: string }) {
         />
       </div>
 
+      {verifiedEnabled && <div className="space-y-3 rounded-md border border-zinc-200 p-3 text-sm">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={verified} onChange={(e) => { setVerified(e.target.checked); if (!e.target.checked) setPhoto(null); }} /> Verify my purchase</label>
+        <p className="text-xs text-zinc-600">Sign in with the account linked to a delivered order. Verified buyers can add one product photo; all reviews are moderated.</p>
+        {verified && <div><label htmlFor="review-photo" className="label">Product photo (optional)</label><input id="review-photo" type="file" accept="image/jpeg,image/png,image/webp" className="block w-full text-xs" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /><p className="mt-1 text-xs text-zinc-500">JPG, PNG or WebP, max 2 MB. Upload only photos you own and are willing to publish.</p></div>}
+      </div>}
       {/* Honeypot field, hidden from people */}
       <input
         type="text"

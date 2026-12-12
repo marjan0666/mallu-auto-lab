@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { cache } from "react";
+import { DeliveryPinChecker } from "@/components/DeliveryPinChecker";
+import { DELIVERY_PIN_KEY } from "@/lib/delivery-pins";
 import { ProductGrid } from "@/components/ProductGrid";
 import { notFound } from "next/navigation";
 import { ProductImageGallery } from "@/components/ProductImageGallery";
@@ -11,8 +14,13 @@ import type { Product, ProductVariant } from "@/lib/types";
 
 export const revalidate = 60;
 
+const fetchProduct = cache(async (slug: string) => {
+  const { data } = await createClient().from("products").select("*").eq("slug", slug).eq("is_active", true).single();
+  return data as Product | null;
+});
+
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const { data: product } = await createClient().from("products").select("title, description, images").eq("slug", params.slug).eq("is_active", true).single();
+  const product = await fetchProduct(params.slug);
   if (!product) return { title: "Product | Mallu Auto Lab" };
   const title = `${product.title} | Mallu Auto Lab`;
   const description = (product.description ?? "").replace(/\s+/g, " ").trim().slice(0, 160) || "Shop at Mallu Auto Lab.";
@@ -27,23 +35,18 @@ export default async function ProductPage({
 }) {
   const supabase = createClient();
 
-  const { data: product } = await supabase
-    .from("products")
-    .select("*")
-    .eq("slug", params.slug)
-    .eq("is_active", true)
-    .single();
+  const product = await fetchProduct(params.slug);
 
   if (!product) notFound();
 
-  const { data: variants } = await supabase
-    .from("product_variants")
-    .select("*")
-    .eq("product_id", product.id)
-    .order("sort_order");
+  const [{ data: variants }, codEnabled, { data: pins }] = await Promise.all([
+    supabase.from("product_variants").select("*").eq("product_id", product.id).order("sort_order"),
+    isCodEnabled(supabase),
+    supabase.from("site_content").select("value").eq("key", DELIVERY_PIN_KEY).maybeSingle(),
+  ]);
 
-  const typedProduct = product as Product;
-  const codAvailable = typedProduct.cod_enabled !== false && await isCodEnabled(supabase);
+  const typedProduct = product;
+  const codAvailable = typedProduct.cod_enabled !== false && codEnabled;
   const typedVariants = (variants ?? []) as ProductVariant[];
   let relatedQuery = supabase.from("products").select("*").eq("is_active", true).neq("id", typedProduct.id);
   if (typedProduct.collection_id) relatedQuery = relatedQuery.eq("collection_id", typedProduct.collection_id);
@@ -75,6 +78,7 @@ export default async function ProductPage({
           <div className="mt-5">
             <AddToCartButton key={typedProduct.id} product={typedProduct} variants={typedVariants} />
           </div>
+          <div className="mt-5"><DeliveryPinChecker title={typedProduct.title} slug={typedProduct.slug} confirmedPins={Array.isArray(pins?.value) ? pins.value.filter((v: unknown): v is string => typeof v === "string") : []} codAvailable={codAvailable} /></div>
           {typedProduct.description && (
             <section className="mt-6 border-t border-zinc-200 pt-5">
               <h2 className="font-semibold text-zinc-900">Product details</h2>

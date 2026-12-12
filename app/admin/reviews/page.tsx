@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { StarRating } from "@/components/StarRating";
 import { approveReview, deleteReview } from "./actions";
@@ -10,21 +11,24 @@ interface AdminReviewRow {
   comment: string | null;
   is_approved: boolean;
   created_at: string;
+  verified_purchase?: boolean;
+  photo_path?: string | null;
   products: { title: string; slug: string } | null;
 }
 
 export default async function AdminReviewsPage() {
   const supabase = createClient();
-  const { data } = await supabase
+  const enhanced = await supabase
     .from("product_reviews")
     .select(
-      "id, name, rating, comment, is_approved, created_at, products(title, slug)",
+      "id, name, rating, comment, is_approved, created_at, verified_purchase, photo_path, products(title, slug)",
     )
     .order("is_approved", { ascending: true })
     .order("created_at", { ascending: false })
     .limit(200);
 
-  const reviews = (data ?? []) as unknown as AdminReviewRow[];
+  const fallback = enhanced.error ? await supabase.from("product_reviews").select("id, name, rating, comment, is_approved, created_at, products(title, slug)").order("is_approved", { ascending: true }).order("created_at", { ascending: false }).limit(200) : enhanced;
+  const reviews = (fallback.data ?? []) as unknown as AdminReviewRow[];
   const pendingCount = reviews.filter((r) => !r.is_approved).length;
 
   return (
@@ -53,6 +57,7 @@ export default async function AdminReviewsPage() {
                   {review.is_approved ? "Approved" : "Pending"}
                 </span>
                 <StarRating rating={review.rating} />
+                {review.verified_purchase && <span className="rounded bg-green-50 px-2 py-1 text-xs font-semibold text-green-800">Verified purchase</span>}
                 <span className="font-semibold text-zinc-900">
                   {review.name}
                 </span>
@@ -71,6 +76,7 @@ export default async function AdminReviewsPage() {
                   {new Date(review.created_at).toLocaleDateString("en-IN")}
                 </span>
               </div>
+              {review.photo_path && <a href={`/api/review-photo/${review.id}`} target="_blank" rel="noopener noreferrer" className="relative mt-3 block h-32 w-32 overflow-hidden rounded-lg border"><Image unoptimized src={`/api/review-photo/${review.id}`} alt="Review photo for moderation" fill sizes="128px" className="object-cover" /></a>}
               {review.comment && (
                 <p className="mt-2 whitespace-pre-line text-sm text-zinc-600">
                   {review.comment}

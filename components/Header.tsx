@@ -65,6 +65,7 @@ export function Header() {
           >
             {isSignedIn ? "Account" : "Sign in"}
           </Link>
+          <Link href="/wishlist" aria-label="Wishlist" className="text-xl text-zinc-700 hover:text-brand-600">♡<span className="sr-only">Wishlist</span></Link>
           <Link
             href="/cart"
             className="relative flex items-center gap-1 text-sm font-medium text-zinc-700 hover:text-brand-600"

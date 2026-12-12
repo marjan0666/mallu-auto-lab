@@ -11,6 +11,7 @@ export function Hero({ hero }: { hero: HeroContent }) {
           alt=""
           fill
           priority
+          sizes="100vw"
           className="object-cover opacity-50"
         />
       )}

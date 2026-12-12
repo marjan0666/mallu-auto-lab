@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import Image from "next/image";
 import { StarRating } from "@/components/StarRating";
 import { ReviewForm } from "@/components/ReviewForm";
 
@@ -8,20 +9,23 @@ interface ReviewRow {
   rating: number;
   comment: string | null;
   created_at: string;
+  verified_purchase?: boolean;
+  photo_path?: string | null;
 }
 
 // Approved customer reviews for one product, plus the "write a review" form.
 export async function ProductReviews({ productId }: { productId: string }) {
   const supabase = createClient();
-  const { data } = await supabase
+  const enhanced = await supabase
     .from("product_reviews")
-    .select("id, name, rating, comment, created_at")
+    .select("id, name, rating, comment, created_at, verified_purchase, photo_path")
     .eq("product_id", productId)
     .eq("is_approved", true)
     .order("created_at", { ascending: false })
     .limit(50);
 
-  const reviews = (data ?? []) as ReviewRow[];
+  const fallback = enhanced.error ? await supabase.from("product_reviews").select("id, name, rating, comment, created_at").eq("product_id", productId).eq("is_approved", true).order("created_at", { ascending: false }).limit(50) : enhanced;
+  const reviews = (fallback.data ?? []) as ReviewRow[];
   const average = reviews.length
     ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
     : 0;
@@ -64,9 +68,11 @@ export async function ProductReviews({ productId }: { productId: string }) {
                   })}
                 </p>
               </div>
-              <div className="mt-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <StarRating rating={review.rating} />
+                {review.verified_purchase && <span className="rounded bg-green-50 px-2 py-1 text-xs font-semibold text-green-800">✓ Verified purchase</span>}
               </div>
+              {review.photo_path && <a href={`/api/review-photo/${review.id}`} target="_blank" rel="noopener noreferrer" className="relative mt-3 block h-32 w-32 overflow-hidden rounded-lg border"><Image unoptimized src={`/api/review-photo/${review.id}`} alt="Customer product photo" fill sizes="128px" className="object-cover" /></a>}
               {review.comment && (
                 <p className="mt-2 whitespace-pre-line text-sm text-zinc-600">
                   {review.comment}
@@ -76,7 +82,7 @@ export async function ProductReviews({ productId }: { productId: string }) {
           ))}
         </div>
 
-        <ReviewForm productId={productId} />
+        <ReviewForm productId={productId} verifiedEnabled={!enhanced.error} />
       </div>
     </section>
   );

@@ -47,7 +47,7 @@ export function ProductImageGallery({
                 src={img}
                 alt=""
                 fill
-                sizes="(min-width: 1024px) 12vw, 25vw"
+                sizes="(min-width: 1280px) 148px, (min-width: 1024px) 12vw, 25vw"
                 className="object-cover"
               />
             </button>

@@ -43,3 +43,13 @@ export async function saveReturnSettings(formData: FormData) {
   revalidatePath("/admin/settings");
   revalidatePath("/account/orders", "layout");
 }
+
+export async function saveDeliveryPins(formData: FormData) {
+  await requireAdmin();
+  const { DELIVERY_PIN_KEY, normalizeDeliveryPins } = await import("@/lib/delivery-pins");
+  const value = normalizeDeliveryPins(String(formData.get("delivery_pins") ?? ""));
+  const { error } = await createClient().from("site_content").upsert({ key: DELIVERY_PIN_KEY, value, updated_at: new Date().toISOString() });
+  if (error) throw new Error("Could not save delivery PINs");
+  revalidatePath("/admin/settings");
+  revalidatePath("/products/[slug]", "page");
+}

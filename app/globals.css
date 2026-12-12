@@ -29,3 +29,8 @@ body {
 .label {
   @apply mb-1 block text-sm font-medium text-zinc-700;
 }
+
+@media (max-width: 639px) {
+  body:has([data-mobile-buy]) { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  body:has([data-mobile-buy]) a[aria-label="Chat with Mallu Auto Lab on WhatsApp"] { bottom: calc(92px + env(safe-area-inset-bottom)); }
+}

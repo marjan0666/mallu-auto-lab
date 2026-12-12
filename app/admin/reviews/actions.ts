@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 
@@ -23,6 +24,9 @@ export async function approveReview(formData: FormData) {
 export async function deleteReview(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
-  await createClient().from("product_reviews").delete().eq("id", id);
+  const admin = createAdminClient();
+  const { data: existing } = await admin.from("product_reviews").select("photo_path").eq("id", id).maybeSingle();
+  const { error } = await createClient().from("product_reviews").delete().eq("id", id);
+  if (!error && existing?.photo_path) await admin.storage.from("review-photos").remove([existing.photo_path]);
   await revalidateReviewPages();
 }
