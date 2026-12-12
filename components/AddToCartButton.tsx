@@ -55,14 +55,14 @@ export function AddToCartButton({
     <div className="space-y-4">
       {variants.length > 0 && (
         <div>
-          <label className="label">Option</label>
+          <label className="label">{variants.every((v) => /^\d+$/.test(v.name.trim())) ? "Size (IND)" : variants.every((v) => /^(black|white)$/i.test(v.name)) ? "Colour" : "Option"}</label>
           <div className="flex flex-wrap gap-2">
             {variants.map((v) => (
               <button
                 key={v.id}
                 type="button"
                 disabled={!v.is_available || v.stock <= 0}
-                onClick={() => setVariantId(v.id)}
+                onClick={() => { setVariantId(v.id); setQuantity(1); }}
                 className={`rounded-md border px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${
                   variantId === v.id
                     ? "border-brand-600 bg-brand-600 text-white"

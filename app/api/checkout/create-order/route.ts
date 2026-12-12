@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { validEmail, validPhone, validPin, normalizePhone } from "@/lib/checkout-validation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRazorpayClient } from "@/lib/razorpay";
@@ -25,28 +26,28 @@ const lineSchema = z.object({
 
 const bodySchema = z.object({
   lines: z.array(lineSchema).min(1),
-  contactEmail: z.string().email(),
-  contactPhone: z.string().min(6),
+  contactEmail: z.string().trim(),
+  contactPhone: z.string().refine(validPhone).transform(normalizePhone),
   discountCode: z.string().nullable().optional(),
   paymentMethod: z.enum(["razorpay", "cod"]).default("razorpay"),
   shippingAddress: z.object({
-    full_name: z.string().min(1),
-    phone: z.string().min(6),
-    line1: z.string().min(1),
+    full_name: z.string().trim().min(1),
+    phone: z.string().refine(validPhone).transform(normalizePhone),
+    line1: z.string().trim().min(1),
     line2: z.string().optional(),
-    city: z.string().min(1),
-    state: z.string().min(1),
-    postal_code: z.string().min(1),
-    country: z.string().min(1),
+    city: z.string().trim().min(1),
+    state: z.string().trim().min(1),
+    postal_code: z.string().trim().refine(validPin),
+    country: z.literal("India"),
   }),
-});
+}).refine((body) => (body.paymentMethod === "cod" && !body.contactEmail) || validEmail(body.contactEmail), { path: ["contactEmail"] });
 
 export async function POST(request: Request) {
   const json = await request.json();
   const parsed = bodySchema.safeParse(json);
 
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    return NextResponse.json({ error: "Please check your delivery address, mobile number, PIN code and email." }, { status: 400 });
   }
 
   const {
@@ -102,11 +103,12 @@ export async function POST(request: Request) {
   const { data: variants } = variantIds.length
     ? await admin
         .from("product_variants")
-        .select("id, price_override, stock, is_available, name")
+        .select("id, product_id, price_override, stock, is_available, name")
         .in("id", variantIds)
     : {
         data: [] as {
           id: string;
+          product_id: string;
           price_override: number | null;
           stock: number;
           is_available: boolean;
@@ -138,6 +140,9 @@ export async function POST(request: Request) {
       ? variants?.find((v) => v.id === line.variantId)
       : null;
 
+    if (line.variantId && (!variant || variant.product_id !== line.productId)) {
+      return NextResponse.json({ error: "Product option has changed. Please remove it from your cart and select it again." }, { status: 400 });
+    }
     const unitPrice = variant?.price_override ?? product.price;
     const availableStock = variant ? variant.stock : product.stock;
 

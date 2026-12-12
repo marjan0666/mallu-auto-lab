@@ -94,7 +94,7 @@ export default function CartPage() {
             <span className="font-semibold">{formatPrice(subtotal())}</span>
           </div>
           <p className="mt-1 text-xs text-zinc-500">
-            Shipping and taxes calculated at checkout.
+            Free shipping. Review your order total at checkout.
           </p>
           <Link href="/checkout" className="btn-primary mt-6 w-full">
             Checkout

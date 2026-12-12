@@ -41,6 +41,11 @@ export function RazorpayButton({
     setError(null);
     setLoading(true);
     try {
+      if (paymentMethod !== "cod" && typeof window.Razorpay !== "function") {
+        setError("Payment is still loading. Please wait a moment and try again.");
+        setLoading(false);
+        return;
+      }
       const res = await fetch("/api/checkout/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

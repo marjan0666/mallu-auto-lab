@@ -13,7 +13,7 @@ export default function CheckoutSuccessPage({
         {searchParams.order && (
           <>Order #{searchParams.order.slice(0, 8).toUpperCase()} — </>
         )}
-        A confirmation email is on its way to you.
+        Thank you for your order. If you provided an email address, a confirmation email will be sent.
       </p>
       {searchParams.cod && (
         <p className="mt-2 text-zinc-600">

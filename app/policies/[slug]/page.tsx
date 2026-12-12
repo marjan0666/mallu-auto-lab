@@ -21,7 +21,7 @@ const policies: Record<string, { title: string; body: string }> = {
   },
   "contact-us": {
     title: "Contact Us",
-    body: `Questions about an order or a bulk/custom request? Use the WhatsApp button on this site, or email us and we'll get back to you within one business day.`,
+    body: `Need help with a product, sizing, delivery, an order, or a bulk request? Contact Mallu Auto Lab on WhatsApp: +91 96057 40666. Include your order number if you already placed an order.`,
   },
 };
 

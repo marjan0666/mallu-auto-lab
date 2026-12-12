@@ -9,6 +9,7 @@ import { RazorpayButton } from "@/components/RazorpayButton";
 import { createClient } from "@/lib/supabase/client";
 import { getCodBlockedProducts, isCodEnabled } from "@/lib/settings";
 import type { PaymentMethod, ShippingAddress } from "@/lib/types";
+import { validEmail, validPhone, validPin, normalizePhone } from "@/lib/checkout-validation";
 
 const emptyAddress: ShippingAddress = {
   full_name: "",
@@ -111,37 +112,45 @@ export default function CheckoutPage() {
     );
   }
 
-  const formValid =
-    email.includes("@") &&
-    address.full_name &&
-    address.phone &&
-    address.line1 &&
-    address.city &&
-    address.state &&
-    address.postal_code &&
-    address.country;
+  const emailValid = paymentMethod === "cod" && !email.trim() || validEmail(email);
+  const phoneValid = validPhone(address.phone);
+  const pinValid = validPin(address.postal_code);
+  const formValid = emailValid && phoneValid && pinValid &&
+    Boolean(address.full_name.trim() && address.line1.trim() &&
+      address.city.trim() && address.state.trim() && address.country);
+  const normalizedAddress = { ...address, phone: normalizePhone(address.phone),
+    postal_code: address.postal_code.trim() };
 
   return (
     <div className="container-page py-12">
       <h1 className="text-2xl font-bold text-zinc-900">Checkout</h1>
+      <p className="mt-2 text-sm text-zinc-600">Guest checkout — no account needed. Enter your delivery details and choose your payment method.</p>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <div>
-            <label className="label">Email</label>
+            <label htmlFor="checkout-email" className="label">Email {paymentMethod === "cod" ? "(optional)" : "*"}</label>
             <input
               type="email"
+              id="checkout-email"
+              autoComplete="email"
               className="input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
             />
+            {email && !emailValid && <p role="alert" className="mt-1 text-xs text-red-600">Enter a valid email address.</p>}
+            <p className="mt-1 text-xs text-zinc-500">For your order confirmation and updates.</p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="label">Full name</label>
+              <label htmlFor="checkout-name" className="label">Full name</label>
               <input
+                id="checkout-name"
+                type="text"
+                autoComplete="name"
+                required
                 className="input"
                 value={address.full_name}
                 onChange={(e) =>
@@ -150,20 +159,29 @@ export default function CheckoutPage() {
               />
             </div>
             <div>
-              <label className="label">Phone</label>
+              <label htmlFor="checkout-phone" className="label">Phone</label>
               <input
+                id="checkout-phone"
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                placeholder="10-digit mobile number"
+                required
                 className="input"
                 value={address.phone}
                 onChange={(e) =>
                   setAddress({ ...address, phone: e.target.value })
                 }
               />
+              {address.phone && !phoneValid && <p role="alert" className="mt-1 text-xs text-red-600">Enter a valid 10-digit Indian mobile number.</p>}
             </div>
           </div>
 
           <div>
-            <label className="label">Address line 1</label>
+            <label htmlFor="checkout-address" className="label">Address line 1</label>
             <input
+              id="checkout-address"
+              autoComplete="address-line1"
               className="input"
               value={address.line1}
               onChange={(e) =>
@@ -172,8 +190,10 @@ export default function CheckoutPage() {
             />
           </div>
           <div>
-            <label className="label">Address line 2 (optional)</label>
+            <label htmlFor="checkout-address2" className="label">Address line 2 (optional)</label>
             <input
+              id="checkout-address2"
+              autoComplete="address-line2"
               className="input"
               value={address.line2}
               onChange={(e) =>
@@ -184,8 +204,12 @@ export default function CheckoutPage() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="label">City</label>
+              <label htmlFor="checkout-city" className="label">City</label>
               <input
+                id="checkout-city"
+                type="text"
+                autoComplete="address-level2"
+                required
                 className="input"
                 value={address.city}
                 onChange={(e) =>
@@ -194,8 +218,12 @@ export default function CheckoutPage() {
               />
             </div>
             <div>
-              <label className="label">State</label>
+              <label htmlFor="checkout-state" className="label">State</label>
               <input
+                id="checkout-state"
+                type="text"
+                autoComplete="address-level1"
+                required
                 className="input"
                 value={address.state}
                 onChange={(e) =>
@@ -204,14 +232,22 @@ export default function CheckoutPage() {
               />
             </div>
             <div>
-              <label className="label">PIN code</label>
+              <label htmlFor="checkout-pin" className="label">PIN code</label>
               <input
+                id="checkout-pin"
+                type="text"
+                autoComplete="postal-code"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="6-digit PIN code"
+                required
                 className="input"
                 value={address.postal_code}
                 onChange={(e) =>
                   setAddress({ ...address, postal_code: e.target.value })
                 }
               />
+              {address.postal_code && !pinValid && <p role="alert" className="mt-1 text-xs text-red-600">Enter a valid 6-digit Indian PIN code.</p>}
             </div>
           </div>
         </div>
@@ -282,6 +318,7 @@ export default function CheckoutPage() {
               <span>−{formatPrice(appliedDiscount.amount)}</span>
             </div>
           )}
+          <div className="flex justify-between text-sm"><span>Shipping</span><span className="font-medium text-green-700">Free</span></div>
           <div className="flex justify-between border-t border-zinc-200 pt-4 text-base font-semibold">
             <span>Total</span>
             <span>
@@ -349,14 +386,16 @@ export default function CheckoutPage() {
             )}
           </fieldset>
 
+          {!formValid && <p className="text-xs text-zinc-600">Complete the required delivery details to continue.</p>}
           <RazorpayButton
-            contactEmail={email}
-            contactPhone={address.phone}
-            shippingAddress={address}
+            contactEmail={email.trim()}
+            contactPhone={normalizedAddress.phone}
+            shippingAddress={normalizedAddress}
             discountCode={appliedDiscount?.code ?? null}
             paymentMethod={paymentMethod}
             disabled={!formValid}
           />
+          <p className="text-center text-xs text-zinc-500">Online payments are handled by Razorpay. <Link href="/policies/contact-us" className="underline">Need help?</Link></p>
         </div>
       </div>
     </div>

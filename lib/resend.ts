@@ -16,6 +16,7 @@ export async function sendOrderConfirmationEmail(
   order: Order,
   items: OrderItem[]
 ) {
+  if (!order.contact_email) return;
   const resend = getResendClient();
 
   await resend.emails.send({
