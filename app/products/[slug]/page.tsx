@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
+import { ProductImageGallery } from "@/components/ProductImageGallery";
 import { createClient } from "@/lib/supabase/server";
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { ProductReviews } from "@/components/ProductReviews";
@@ -39,36 +39,11 @@ export default async function ProductPage({
   return (
     <>
       <div className="container-page grid gap-10 py-12 lg:grid-cols-2">
-        <div className="space-y-3">
-          <div className="relative aspect-square overflow-hidden rounded-lg bg-zinc-100">
-            {typedProduct.images[0] ? (
-              <Image
-                src={typedProduct.images[0]}
-                alt={typedProduct.title}
-                fill
-                priority
-                className="object-cover"
-              />
-            ) : null}
-          </div>
-          {typedProduct.images.length > 1 && (
-            <div className="grid grid-cols-4 gap-3">
-              {typedProduct.images.slice(1).map((img) => (
-                <div
-                  key={img}
-                  className="relative aspect-square overflow-hidden rounded-md bg-zinc-100"
-                >
-                  <Image
-                    src={img}
-                    alt={typedProduct.title}
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <ProductImageGallery
+          key={typedProduct.id}
+          images={typedProduct.images}
+          title={typedProduct.title}
+        />
 
         <div>
           <h1 className="text-2xl font-bold text-zinc-900">
