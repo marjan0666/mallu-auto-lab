@@ -5,13 +5,14 @@ export default function AboutPage() {
     <div className="container-page max-w-3xl py-16">
       <h1 className="text-2xl font-bold text-zinc-900">About {storeName}</h1>
       <p className="mt-4 text-zinc-600">
-        {storeName} brings together stylish footwear, Hot Wheels display stands,
-        jersey frames, dashboard accessories and unique gifts for everyday life
-        and collectors.
+        {storeName} is a home for car and football enthusiasts — Hot Wheels
+        display stands, jersey display frames, dashboard buddies and custom
+        keychains, made for collectors and fans who like to show off their
+        favourite teams and rides.
       </p>
       <p className="mt-4 text-zinc-600">
-        Need help choosing a size, finding a product, placing an order or arranging a bulk order?
-        Reach out to us on WhatsApp using the chat button in the corner of the screen.
+        Need a bulk order for a team or event? Reach out to us on WhatsApp
+        using the chat button in the corner of the screen.
       </p>
     </div>
   );

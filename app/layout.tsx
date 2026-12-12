@@ -11,10 +11,9 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const storeName = process.env.NEXT_PUBLIC_STORE_NAME ?? "Mallu Auto Lab";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.malluautolab.com"),
-  title: `${storeName} — Footwear, Hot Wheels Stands & Unique Gifts`,
+  title: `${storeName} — Hot Wheels Stands, Jersey Frames & Car Accessories`,
   description:
-    "Shop stylish footwear, Hot Wheels display stands, jersey frames and unique gifts. Free shipping, secure checkout and COD on eligible products.",
+    "Hot Wheels display stands, jersey display frames, dashboard buddies and custom keychains for car and football fans.",
 };
 
 export default function RootLayout({

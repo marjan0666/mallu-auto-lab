@@ -17,7 +17,8 @@ export function Footer() {
         <div>
           <p className="text-base font-bold">{storeName}</p>
           <p className="mt-2 max-w-xs text-sm text-zinc-600">
-            Stylish footwear, Hot Wheels display stands, jersey frames and unique gifts. Shop online with free delivery and customer support.
+            Hot Wheels display stands, jersey display frames, dashboard
+            buddies and custom keychains for car and football fans.
           </p>
         </div>
 
