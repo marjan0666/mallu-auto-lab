@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   if (!product) return { title: "Product | Mallu Auto Lab" };
   const title = `${product.title} | Mallu Auto Lab`;
   const description = (product.description ?? "").replace(/\s+/g, " ").trim().slice(0, 160) || "Shop at Mallu Auto Lab.";
-  const image = product.images?.[0];
+  const image = (product.images as string[] | null)?.[0];
   return { title, description, openGraph: { title, description, ...(image ? { images: [image] } : {}) }, twitter: { card: "summary_large_image", title, description, ...(image ? { images: [image] } : {}) } };
 }
 
@@ -45,9 +45,9 @@ export default async function ProductPage({
   const typedProduct = product as Product;
   const codAvailable = typedProduct.cod_enabled !== false && await isCodEnabled(supabase);
   const typedVariants = (variants ?? []) as ProductVariant[];
-  let relatedQuery = supabase.from("products").select("*").eq("is_active", true).neq("id", typedProduct.id).order("created_at", { ascending: false }).limit(4);
+  let relatedQuery = supabase.from("products").select("*").eq("is_active", true).neq("id", typedProduct.id);
   if (typedProduct.collection_id) relatedQuery = relatedQuery.eq("collection_id", typedProduct.collection_id);
-  const { data: related } = await relatedQuery;
+  const { data: related } = await relatedQuery.order("created_at", { ascending: false }).limit(4);
   let recommendations = (related ?? []) as Product[];
   if (!recommendations.length && typedProduct.collection_id) {
     const { data: other } = await supabase.from("products").select("*").eq("is_active", true).neq("id", typedProduct.id).order("created_at", { ascending: false }).limit(4);

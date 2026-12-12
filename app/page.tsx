@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import Link from "next/link";
 import { Hero } from "@/components/Hero";
 import { CollectionCard } from "@/components/CollectionCard";
 import { ProductGrid } from "@/components/ProductGrid";
@@ -37,7 +38,7 @@ async function getHomeData() {
     .select("*")
     .eq("is_active", true)
     .order("sort_order");
-  const preferredCollections = (activeCollections ?? []).filter((collection) =>
+  const preferredCollections = ((activeCollections ?? []) as Collection[]).filter((collection) =>
     featuredSlugs.includes(collection.slug));
   const collections = preferredCollections.length ? preferredCollections : (activeCollections ?? []);
   let products = featuredProducts ?? [];
@@ -84,9 +85,9 @@ export default async function HomePage() {
       <section className="container-page py-12">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold text-zinc-900">Featured products</h2>
-          <a href="/shop" className="text-sm font-medium text-brand-600">
+          <Link href="/shop" className="text-sm font-medium text-brand-600">
             View all →
-          </a>
+          </Link>
         </div>
         <div className="mt-6">
           <ProductGrid products={featuredProducts} />
@@ -107,7 +108,7 @@ export default async function HomePage() {
             <details key={question} className="group p-4"><summary className="cursor-pointer font-medium text-zinc-900">{question}</summary><p className="mt-3 text-sm leading-relaxed text-zinc-600">{answer}</p></details>
           ))}
         </div>
-        <div className="mt-4 flex flex-wrap gap-4 text-sm font-medium text-brand-600"><a href="/policies/shipping-policy">Shipping policy</a><a href="/policies/refund-policy">Refund policy</a><a href="/policies/contact-us">Contact us</a></div>
+        <div className="mt-4 flex flex-wrap gap-4 text-sm font-medium text-brand-600"><Link href="/policies/shipping-policy">Shipping policy</Link><Link href="/policies/refund-policy">Refund policy</Link><Link href="/policies/contact-us">Contact us</Link></div>
       </section>
     </div>
   );
