@@ -91,7 +91,7 @@ export default async function ProductPage({
       {recommendations.length > 0 && <section className="container-page py-10">
         <div className="mb-5 flex items-center justify-between"><h2 className="text-xl font-bold">You may also like</h2><Link href="/shop" className="text-sm font-medium text-brand-600">View all</Link></div>
         <ProductGrid products={recommendations} />
-      </section>
+      </section>}
     </>
   );
 }
