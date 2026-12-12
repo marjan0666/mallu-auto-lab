@@ -113,6 +113,7 @@ export default async function AdminDashboardPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-zinc-900">Dashboard</h1>
+      <div className="mt-4 flex flex-wrap gap-2"><Link className="btn-primary" href="/admin/business">Profit, funnel & suppliers</Link><Link className="btn-secondary" href="/admin/orders/new">+ WhatsApp order</Link><Link className="btn-secondary" href="/admin/recovery">Checkout recovery</Link></div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <div className="rounded-lg border border-zinc-200 p-5">

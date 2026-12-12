@@ -1,0 +1,10 @@
+"use client";
+import {useState} from "react";
+import type {Order} from "@/lib/types";
+export function AdminOrderTools({order}:{order:Pick<Order,"id"|"shipping_address"|"contact_phone"|"status"|"tracking_id"|"tracking_url"|"payment_method"|"total">}){
+ const [copied,setCopied]=useState(false);const a=order.shipping_address;const phone=(order.contact_phone??a.phone??"").replace(/\D/g,"");const wa=phone.length===10?"91"+phone:phone;const orderNo=order.id.slice(0,8).toUpperCase();
+ const address=[a.full_name,a.line1,a.line2,[a.city,a.state,a.postal_code].join(", "),a.country,phone].filter(Boolean).join("\n");
+ const message="Hi "+a.full_name+", your Mallu Auto Lab order #"+orderNo+" status is "+order.status+"."+(order.tracking_id?" Tracking ID: "+order.tracking_id:"")+(order.tracking_url&&/^https?:\/\//i.test(order.tracking_url)?" Track here: "+order.tracking_url:"")+" Thank you!";
+ function printLabel(){const w=window.open("","_blank","width=600,height=600");if(!w)return;const doc=w.document;doc.title="Shipping label "+orderNo;const h=doc.createElement("h2");h.textContent="SHIP TO · "+orderNo;const label=doc.createElement("pre");label.textContent=address;label.style.font="18px Arial";label.style.whiteSpace="pre-wrap";const pay=doc.createElement("p");pay.textContent=order.payment_method==="cod"?"COD · ₹"+order.total:"Online order";doc.body.append(h,label,pay);w.focus();w.print();}
+ return <section className="mt-6 rounded-lg border p-4"><h2 className="font-semibold">Order tools</h2><div className="mt-3 flex flex-wrap gap-2"><button type="button" className="btn-secondary" onClick={printLabel}>Print shipping label</button><button type="button" className="btn-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(address);setCopied(true)}catch{setCopied(false)}}}>{copied?"Copied":"Copy address"}</button>{/^91[6-9]\d{9}$/.test(wa)&&<a className="btn-secondary" href={"https://wa.me/"+wa+"?text="+encodeURIComponent(message)} target="_blank" rel="noopener noreferrer">WhatsApp status update</a>}</div></section>
+}

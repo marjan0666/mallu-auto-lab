@@ -6,6 +6,9 @@ import clsx from "clsx";
 
 const links = [
   { href: "/admin", label: "Dashboard" },
+  { href: "/admin/business", label: "Business center" },
+  { href: "/admin/recovery", label: "Checkout recovery" },
+  { href: "/admin/customers", label: "Customers" },
   { href: "/admin/products", label: "Products" },
   { href: "/admin/collections", label: "Collections" },
   { href: "/admin/orders", label: "Orders" },

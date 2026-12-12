@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/format";
 import {
   deleteProduct,
+  duplicateProduct,
   toggleProductCod,
   toggleProductReturns,
 } from "./actions";
@@ -115,6 +116,7 @@ export default async function AdminProductsPage({
               >
                 Edit
               </Link>
+              <form action={duplicateProduct}><input type="hidden" name="id" value={product.id}/><button className="text-sm font-medium text-brand-600">Duplicate</button></form>
               <form action={deleteProduct}>
                 <input type="hidden" name="id" value={product.id} />
                 <button className="text-sm font-medium text-red-600">

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useCartStore } from "@/lib/cart-store";
+import { trackStoreFunnel } from "@/lib/store-funnel";
 import { pixelItems, trackMetaEvent } from "@/lib/meta-pixel";
 import { formatPrice } from "@/lib/format";
 import { RazorpayButton } from "@/components/RazorpayButton";
@@ -48,6 +49,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (!hydrated || !lines.length || checkoutTracked.current) return;
+    trackStoreFunnel("checkout");
     checkoutTracked.current = trackMetaEvent("InitiateCheckout", pixelItems(
       lines.map((line) => ({
         id: line.productId,

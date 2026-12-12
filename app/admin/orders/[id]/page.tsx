@@ -1,3 +1,4 @@
+import { AdminOrderTools } from "@/components/AdminOrderTools";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/format";
@@ -50,6 +51,8 @@ export default async function AdminOrderDetailPage({
         Order #{typedOrder.id.slice(0, 8).toUpperCase()}
       </h1>
 
+      {typedOrder.notes && <p className="mt-2 text-sm text-zinc-500">{typedOrder.notes}</p>}
+      <AdminOrderTools order={{id:typedOrder.id,shipping_address:typedOrder.shipping_address,contact_phone:typedOrder.contact_phone,status:typedOrder.status,tracking_id:typedOrder.tracking_id,tracking_url:typedOrder.tracking_url,payment_method:typedOrder.payment_method,total:typedOrder.total}}/>
       <div className="mt-6 flex items-center gap-3">
         <form action={updateOrderStatus} className="flex items-center gap-2">
           <input type="hidden" name="id" value={typedOrder.id} />
@@ -188,7 +191,7 @@ export default async function AdminOrderDetailPage({
           <p className="mt-1 text-sm text-zinc-600">
             {typedOrder.payment_method === "cod"
               ? "Cash on Delivery — collect cash on delivery"
-              : "Paid online (Razorpay)"}
+              : typedOrder.razorpay_payment_id ? "Online payment recorded (Razorpay)" : "Online payment not confirmed (Razorpay)"}
           </p>
         </div>
         <div>

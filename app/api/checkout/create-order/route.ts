@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireAdmin } from "@/lib/auth";
 import { validEmail, validPhone, validPin, normalizePhone } from "@/lib/checkout-validation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -26,6 +27,7 @@ const lineSchema = z.object({
 
 const bodySchema = z.object({
   lines: z.array(lineSchema).min(1),
+  manualOrder: z.boolean().optional(),
   contactEmail: z.string().trim(),
   contactPhone: z.string().refine(validPhone).transform(normalizePhone),
   discountCode: z.string().nullable().optional(),
@@ -59,6 +61,11 @@ export async function POST(request: Request) {
     paymentMethod,
   } = parsed.data;
   const isCod = paymentMethod === "cod";
+  const manualOrder = parsed.data.manualOrder === true;
+  if (manualOrder) {
+    try { await requireAdmin(); } catch { return NextResponse.json({error:"Not authorized"},{status:403}); }
+    if (!isCod) return NextResponse.json({error:"Manual orders require COD."},{status:400});
+  }
 
   const admin = createAdminClient();
 
@@ -194,7 +201,8 @@ export async function POST(request: Request) {
   const { data: order, error: orderError } = await admin
     .from("orders")
     .insert({
-      user_id: user?.id ?? null,
+      user_id: manualOrder ? null : user?.id ?? null,
+      ...(manualOrder ? {notes:"Source: WhatsApp / Admin"} : {}),
       status: isCod ? "confirmed" : "pending",
       payment_method: paymentMethod,
       subtotal,
@@ -216,10 +224,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data: insertedItems } = await admin
+  const { data: insertedItems, error: itemsError } = await admin
     .from("order_items")
     .insert(orderItems.map((item) => ({ ...item, order_id: order.id })))
     .select("*");
+
+  if (itemsError || !insertedItems?.length) {
+    await admin.from("orders").update({status:"failed"}).eq("id",order.id);
+    return NextResponse.json({error:"Could not save order items. No payment was initiated."},{status:500});
+  }
 
   if (isCod) {
     // No online payment step: the order is placed now, so reserve stock and

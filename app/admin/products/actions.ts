@@ -129,3 +129,13 @@ export async function deleteProduct(formData: FormData) {
   revalidatePath("/admin/products");
   revalidatePath("/shop");
 }
+
+export async function duplicateProduct(formData:FormData){
+ await requireAdmin();const db=createClient();const id=String(formData.get("id")??"");
+ const [{data:p,error},{data:variants,error:variantError}]=await Promise.all([db.from("products").select("*").eq("id",id).single(),db.from("product_variants").select("*").eq("product_id",id)]);
+ if(error||variantError||!p)throw new Error("Could not load product.");
+ const {data:copy,error:copyError}=await db.from("products").insert({title:p.title+" (copy)",slug:p.slug+"-copy-"+crypto.randomUUID().slice(0,8),description:p.description,price:p.price,compare_at_price:p.compare_at_price,stock:0,collection_id:p.collection_id,is_active:false,is_featured:false,cod_enabled:p.cod_enabled,returns_enabled:p.returns_enabled,images:p.images,tags:p.tags}).select("id").single();
+ if(copyError||!copy)throw new Error("Could not duplicate product.");
+ if(variants?.length){const {error}=await db.from("product_variants").insert(variants.map(v=>({product_id:copy.id,name:v.name,price_override:v.price_override,stock:0,sort_order:v.sort_order,is_available:v.is_available})));if(error)throw new Error("Draft created, but variants could not be copied.");}
+ revalidatePath("/admin/products");redirect("/admin/products/"+copy.id);
+}

@@ -35,6 +35,7 @@ export default async function AdminOrdersPage({
     <div>
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-zinc-900">Orders</h1>
+        <Link href="/admin/orders/new" className="btn-primary text-sm">+ WhatsApp order</Link>
         <a
           href={`/admin/orders/export${searchParams.status ? `?status=${searchParams.status}` : ""}`}
           className="btn-secondary text-sm"

@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CartLine } from "@/lib/types";
+import { trackStoreFunnel } from "@/lib/store-funnel";
 import { pixelItems, trackMetaEvent } from "@/lib/meta-pixel";
 
 interface CartState {
@@ -44,6 +45,7 @@ export const useCartStore = create<CartState>()(
           return { lines: [...state.lines, line] };
         });
         const added = (get().lines.find((l) => sameLine(l, line.productId, line.variantId))?.quantity ?? 0) - before;
+        if (added > 0) trackStoreFunnel("cart");
         if (added > 0) trackMetaEvent("AddToCart", pixelItems([
           { id: line.productId, quantity: added, item_price: line.price },
         ]));
