@@ -113,6 +113,9 @@ export default async function AdminDashboardPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-zinc-900">Dashboard</h1>
+      <div className="mt-4">
+        <LiveVisitors />
+      </div>
       <div className="mt-4 flex flex-wrap gap-2"><Link className="btn-primary" href="/admin/business">Profit, funnel & suppliers</Link><Link className="btn-secondary" href="/admin/orders/new">+ WhatsApp order</Link><Link className="btn-secondary" href="/admin/recovery">Checkout recovery</Link></div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -140,10 +143,6 @@ export default async function AdminDashboardPage() {
           0013_revenue_breakdown.sql in the Supabase SQL Editor.
         </p>
       )}
-
-      <div className="mt-10">
-        <LiveVisitors />
-      </div>
 
       <h2 className="mt-10 text-lg font-semibold text-zinc-900">
         Website visitors
