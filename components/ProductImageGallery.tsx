@@ -26,6 +26,11 @@ export function ProductImageGallery({
             className="object-cover"
           />
         ) : null}
+        {images.length > 1 && <>
+          <button type="button" aria-label="Previous product photo" onClick={() => setSelectedIndex((i) => (i - 1 + images.length) % images.length)} className="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-2xl shadow">‹</button>
+          <button type="button" aria-label="Next product photo" onClick={() => setSelectedIndex((i) => (i + 1) % images.length)} className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-2xl shadow">›</button>
+          <span className="absolute bottom-3 right-3 rounded-full bg-black/70 px-3 py-1 text-xs font-medium text-white">{selectedIndex + 1} / {images.length}</span>
+        </>}
       </div>
       {images.length > 1 && (
         <div className="grid grid-cols-4 gap-3">

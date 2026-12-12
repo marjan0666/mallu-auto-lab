@@ -1,14 +1,24 @@
+import type { Metadata } from "next";
+import { ProductGrid } from "@/components/ProductGrid";
 import { notFound } from "next/navigation";
 import { ProductImageGallery } from "@/components/ProductImageGallery";
 import { createClient } from "@/lib/supabase/server";
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { ProductReviews } from "@/components/ProductReviews";
-import { formatPrice } from "@/lib/format";
 import { isCodEnabled } from "@/lib/settings";
 import Link from "next/link";
 import type { Product, ProductVariant } from "@/lib/types";
 
 export const revalidate = 60;
+
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  const { data: product } = await createClient().from("products").select("title, description, images").eq("slug", params.slug).eq("is_active", true).single();
+  if (!product) return { title: "Product | Mallu Auto Lab" };
+  const title = `${product.title} | Mallu Auto Lab`;
+  const description = (product.description ?? "").replace(/\s+/g, " ").trim().slice(0, 160) || "Shop at Mallu Auto Lab.";
+  const image = product.images?.[0];
+  return { title, description, openGraph: { title, description, ...(image ? { images: [image] } : {}) }, twitter: { card: "summary_large_image", title, description, ...(image ? { images: [image] } : {}) } };
+}
 
 export default async function ProductPage({
   params,
@@ -35,13 +45,19 @@ export default async function ProductPage({
   const typedProduct = product as Product;
   const codAvailable = typedProduct.cod_enabled !== false && await isCodEnabled(supabase);
   const typedVariants = (variants ?? []) as ProductVariant[];
-  const onSale =
-    typedProduct.compare_at_price &&
-    typedProduct.compare_at_price > typedProduct.price;
+  let relatedQuery = supabase.from("products").select("*").eq("is_active", true).neq("id", typedProduct.id).order("created_at", { ascending: false }).limit(4);
+  if (typedProduct.collection_id) relatedQuery = relatedQuery.eq("collection_id", typedProduct.collection_id);
+  const { data: related } = await relatedQuery;
+  let recommendations = (related ?? []) as Product[];
+  if (!recommendations.length && typedProduct.collection_id) {
+    const { data: other } = await supabase.from("products").select("*").eq("is_active", true).neq("id", typedProduct.id).order("created_at", { ascending: false }).limit(4);
+    recommendations = (other ?? []) as Product[];
+  }
 
   return (
     <>
-      <div className="container-page grid gap-10 py-12 lg:grid-cols-2">
+      <div className="container-page pt-5 text-xs font-medium text-zinc-500"><Link href="/" className="hover:underline">Home</Link> / <Link href="/shop" className="hover:underline">Shop</Link> / <span className="text-zinc-700">{typedProduct.title}</span></div>
+      <div className="container-page grid gap-6 py-6 sm:gap-10 sm:py-10 lg:grid-cols-2">
         <ProductImageGallery
           key={typedProduct.id}
           images={typedProduct.images}
@@ -52,30 +68,19 @@ export default async function ProductPage({
           <h1 className="text-2xl font-bold text-zinc-900">
             {typedProduct.title}
           </h1>
-          <div className="mt-2 flex items-center gap-3">
-            <span className="text-xl font-semibold text-zinc-900">
-              {formatPrice(typedProduct.price)}
-            </span>
-            {onSale && (
-              <span className="text-sm text-zinc-400 line-through">
-                {formatPrice(typedProduct.compare_at_price!)}
-              </span>
-            )}
-          </div>
-
           <div className="mt-4 flex flex-wrap gap-2 text-sm font-medium">
             <span className="rounded-full bg-green-50 px-3 py-1 text-green-800">Free delivery</span>
             <span className="rounded-full bg-zinc-100 px-3 py-1 text-zinc-700">{codAvailable ? "Cash on Delivery available" : "Online payment only"}</span>
           </div>
-          {typedProduct.description && (
-            <p className="mt-4 whitespace-pre-line text-sm text-zinc-600">
-              {typedProduct.description}
-            </p>
-          )}
-
-          <div className="mt-6">
-            <AddToCartButton product={typedProduct} variants={typedVariants} />
+          <div className="mt-5">
+            <AddToCartButton key={typedProduct.id} product={typedProduct} variants={typedVariants} />
           </div>
+          {typedProduct.description && (
+            <section className="mt-6 border-t border-zinc-200 pt-5">
+              <h2 className="font-semibold text-zinc-900">Product details</h2>
+              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-zinc-600">{typedProduct.description}</p>
+            </section>
+          )}
           <div className="mt-5 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-600 space-y-2">
             <p>Secure online checkout with Razorpay. Guest checkout available.</p>
             <p><Link href="/policies/shipping-policy" className="underline">Shipping information</Link> · <Link href="/policies/refund-policy" className="underline">Return policy</Link> · <Link href="/policies/contact-us" className="underline">Need help?</Link></p>
@@ -83,6 +88,10 @@ export default async function ProductPage({
         </div>
       </div>
       <ProductReviews productId={typedProduct.id} />
+      {recommendations.length > 0 && <section className="container-page py-10">
+        <div className="mb-5 flex items-center justify-between"><h2 className="text-xl font-bold">You may also like</h2><Link href="/shop" className="text-sm font-medium text-brand-600">View all</Link></div>
+        <ProductGrid products={recommendations} />
+      </section>
     </>
   );
 }
