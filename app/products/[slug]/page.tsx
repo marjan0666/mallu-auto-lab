@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { DeliveryPinChecker } from "@/components/DeliveryPinChecker";
-import { DELIVERY_PIN_KEY } from "@/lib/delivery-pins";
 import { ProductGrid } from "@/components/ProductGrid";
 import { notFound } from "next/navigation";
 import { ProductImageGallery } from "@/components/ProductImageGallery";
@@ -39,10 +37,9 @@ export default async function ProductPage({
 
   if (!product) notFound();
 
-  const [{ data: variants }, codEnabled, { data: pins }] = await Promise.all([
+  const [{ data: variants }, codEnabled] = await Promise.all([
     supabase.from("product_variants").select("*").eq("product_id", product.id).order("sort_order"),
     isCodEnabled(supabase),
-    supabase.from("site_content").select("value").eq("key", DELIVERY_PIN_KEY).maybeSingle(),
   ]);
 
   const typedProduct = product;
@@ -78,7 +75,6 @@ export default async function ProductPage({
           <div className="mt-5">
             <AddToCartButton key={typedProduct.id} product={typedProduct} variants={typedVariants} />
           </div>
-          <div className="mt-5"><DeliveryPinChecker title={typedProduct.title} slug={typedProduct.slug} confirmedPins={Array.isArray(pins?.value) ? pins.value.filter((v: unknown): v is string => typeof v === "string") : []} codAvailable={codAvailable} /></div>
           {typedProduct.description && (
             <section className="mt-6 border-t border-zinc-200 pt-5">
               <h2 className="font-semibold text-zinc-900">Product details</h2>
